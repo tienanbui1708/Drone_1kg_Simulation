@@ -1,0 +1,38 @@
+# Tarot 650 GD1 - bo tham so co so cho SITL (ArduCopter)
+# Nguon so lieu: Google Docs nhom, tab "Thong so nhiem vu bay" va "Co so ly thuyet"
+# Nap trong MAVProxy: param load params/tarot650_base.param
+# Luu y: cac tham so FS/BATT/FENCE co the can reboot SITL sau khi nap.
+
+# --- Khung ---
+FRAME_CLASS      1      # Quad
+FRAME_TYPE       1      # X
+
+# --- Dong luc (canh 15 inch, 6S) ---
+MOT_THST_EXPO    0.7    # canh 15" (ArduPilot: 0.65 cho 10", 0.75 cho 20")
+MOT_BAT_VOLT_MAX 25.2   # 6S day
+MOT_BAT_VOLT_MIN 19.8   # 3.3 V/cell
+MOT_BAT_CURR_MAX 60     # dinh muc PM02 V3
+
+# --- Pin ---
+BATT_CAPACITY    6000   # Ovonic 6S 6000 mAh
+BATT_LOW_VOLT    21.0   # ~3.5 V/cell khi co tai
+BATT_FS_LOW_ACT  2      # RTL
+BATT_CRT_VOLT    20.4   # ~3.4 V/cell
+BATT_FS_CRT_ACT  1      # Land
+
+# --- Failsafe RC ---
+FS_THR_ENABLE    1      # mat song -> RTL
+
+# --- Geofence theo thong so nhiem vu ---
+FENCE_ENABLE     1
+FENCE_TYPE       3      # tru cao + hinh tron
+FENCE_RADIUS     300    # m
+FENCE_ALT_MAX    30     # m AGL
+FENCE_ACTION     1      # RTL hoac Land
+
+# --- Bay tu dong ---
+WPNAV_SPEED      400    # cm/s = 4 m/s (hanh trinh 3-5 m/s)
+RTL_ALT          2500   # cm = 25 m, duoi tran 30 m
+
+# --- Lua script (tha tai) ---
+SCR_ENABLE       1

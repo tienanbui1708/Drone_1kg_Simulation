@@ -1,0 +1,26 @@
+# Nhiem vu chuan T1.5 (thong so nhiem vu GD1). Sua file nay de doi diem D, do cao, toc do, tai.
+mission_node:
+  ros__parameters:
+    d_bac_m: 250.0          # D cach H ve phia Bac (m)
+    d_dong_m: 0.0           # D cach H ve phia Dong (m)
+    cao_cat_canh_m: 20.0    # do cao cat canh
+    cao_hanh_trinh_m: 25.0  # do cao bay toi D va ve (<= 30 m AGL)
+    cao_tha_m: 4.0          # do cao tha tai o D
+    cho_sau_tha_s: 3.0
+    toc_do_m_s: 4.0         # hanh trinh 3-5 m/s (WPNAV_SPEED = 400 cm/s)
+    sai_so_toi_m: 1.0       # coi la toi D khi cach < 1 m
+    timeout_s: 600.0
+
+payload_node:
+  ros__parameters:
+    mavlink_url: "tcp:127.0.0.1:5763"   # SERIAL2 cua SITL
+    servo_kenh: 5
+    pwm_tha: 1900
+    detach_topic: "/tarot650/payload/detach"
+
+monitor_node:
+  ros__parameters:
+    pin_canh_bao_pct: 30.0
+    ga_treo_canh_bao: 0.50
+    ga_treo_qua_tai: 0.60
+    tran_m: 30.0

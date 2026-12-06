@@ -1,0 +1,76 @@
+# Repository Guidelines
+
+> **Trợ lý: đọc lại toàn bộ file này trước mỗi việc trong project.** Người dùng cập nhật file thường xuyên; nội dung ở đây được ưu tiên hơn trí nhớ từ các phiên trước.
+
+## Cấu trúc dự án
+
+Repository chứa code mô phỏng cho đồ án drone tải 1 kg (Tarot 650, MTOW 3,9 kg), ba tầng SITL / Gazebo / ROS 2. Xem `README.md` để biết bảng bài và kết quả chuẩn.
+
+- `params/`: `tarot650_base.param` (bộ tham số nhóm, giữ nguyên theo Google Doc), `sitl_test.param` (bổ sung cho bài tự động), `gz_tarot650.param` (riêng Gazebo).
+- `models/`: model SITL `tarot650_<m>kg.json` cho 5 mức tải; sinh lại bằng `models/gen_models.py`.
+- `gazebo/gen_world.py`: sinh world Gazebo (drone, tải tháo rời, điểm H, D).
+- `sim/`: Python chạy bài và phân tích log: `common.py`, `tang1.py` (T1.1–T1.8), `tang2.py` (T2.2, T2.3), `tang3.py` (ROS 2), `ly_thuyet.py`, `mp_relay.py`, `run.py` (điểm vào).
+- `ros2_ws/src/drone_gd1/`: package ROS 2 (mission_node, payload_node, monitor_node, demo_node).
+- `tools/`: lệnh PowerShell `run_*.ps1`, `start_*/stop_*.ps1` gọi script bash cùng tên trong WSL; `tools/setup/` cài môi trường.
+- `docs/`: `T1.5_mission.waypoints`, hướng dẫn bay tay. `logs/` chứa kết quả chạy, không commit.
+
+### Thư mục của người dùng
+
+
+
+## Biên dịch và phát triển
+
+- Chạy trong WSL Ubuntu 24.04. Cài một lần: `tools/setup/install_sitl.sh`, `install_gazebo.sh`, `install_ros2.sh`, `build_drone_gd1.sh`.
+- Mỗi bài một lệnh PowerShell từ thư mục dự án, ví dụ `.\tools\run_t11.ps1`; trong WSL: `bash tools/sitl_run.sh t11`. Script tự tìm đường dẫn dự án, không phụ thuộc `E:\Code\C++\Drone` như bản trong Google Doc.
+- Đối chiếu lý thuyết không cần SITL: `python3 -m sim.ly_thuyet`.
+- File `.sh`, `.py` giữ LF (`.gitattributes`), `.ps1` dùng CRLF.
+- Máy Windows hiện tại chưa cài WSL/ArduPilot: code mới được kiểm tra cú pháp và chạy thử phần phân tích tham số; chưa chạy bay thật trên SITL/Gazebo/ROS 2.
+
+## Commit và pull request
+
+Lịch sử dùng thông điệp ngắn như `Khoi phuc template va viet bao cao GD1`; chưa có chuẩn Conventional Commits. Viết commit nêu rõ phần sửa. PR cần mô tả thay đổi, lệnh kiểm tra và kết quả; liên kết issue nếu có, kèm ảnh PDF khi sửa bố cục. Tránh đưa file biên dịch tạm vào commit.
+
+Repo GitHub: https://github.com/tienanbui1708/Drone_1kg_Simulation.git. Thư mục này push lên main. Bắt buộc khi commit và push:
+
+- **Không được có dòng `Co-Authored-By` hoặc bất kỳ tên đồng tác giả Claude nào** trong commit message. Tác giả commit là người dùng.
+- **Trước khi push, kiểm tra trạng thái đăng nhập thực tế** (ví dụ `gh auth status`, `git config user.name`, `git config user.email`). Tài khoản phải là `tienanbui1708` hoặc đúng người đang làm việc; nếu khác thì dừng lại và hỏi người dùng, không push.
+
+
+
+## Nguồn tài liệu chính
+
+Google Docs đồ án Drone HK261 của nhóm. Nội dung giai đoạn 1 nằm chủ yếu ở tab **Build drone demo GĐ1**:
+https://docs.google.com/document/d/10GygnDvxgneyxfv9L7twqxGKb0u0oJL5vkCK9etk0ks/edit?tab=t.iyirg2g4zpj7
+Khi đọc chú ý vô 2 tab Hướng dẫn: Tab Mô phỏng bay Drone SITL ROS2 Gazebo và các tab con xem việc cần làm và Tab Các thông báo đáng chú ý điều hướng đi những nguồn thông tin cần thiết khác.
+Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng công cụ Google Drive `read_file_content` rồi lưu ra file để tìm theo tiêu đề; các công thức trong doc bị mất khi xuất ra văn bản. Các tab chính và chương tương ứng:
+
+
+## Trạng thái báo cáo của Report Đồ án liên quan (cập nhật 05/12/2026)
+
+| Phần | Trạng thái | Ghi chú |
+|:---|:---|:---|
+
+| Mô phỏng drone dựa trên cấu hình và cơ sở lý thuyết đã chốt  | **Đã viết, chờ nhóm duyệt** | Viết theo tab "Mô phỏng bay Drone SITL ROS2 Gazebo", "Hướng dẫn chạy thử từng bài" và "Giải thích log". Ba tầng SITL / Gazebo / ROS 2, hình kiến trúc TikZ, bảng tham số `tarot650_base.param` có ý nghĩa và căn cứ từng tham số. Bài mô phỏng ký hiệu MP1.x, MP2.x, MP3.x (trong doc là T1.x, T2.x) để không trùng bài thử thật T0--T8. Có đối chiếu lý thuyết: ga treo tỉ lệ khối lượng, PWM treo dự đoán từ `MOT_THST_EXPO` khớp Gazebo trong 5 µs, 1/cosθ, công suất nhiệm vụ. Ghi rõ fence 300 m và RTL 25 m chỉ là cấu hình mô phỏng; bay thử thật dùng Bảng `tab:S3_failsafe`. Hình kết quả dùng macro `\hinhMoPhong{file}{chú thích}{nhãn}`: chép `T1.1_treo.png`, `T1.3_luc_day_theo_goc.png`, `T1.5_mission.png`, `T2.3_tha_tai.png` vào `figures/chuong4/` thì hình tự hiện. |
+
+Việc đã làm gần đây:
+
+- 06/12/2026: dựng repo mô phỏng theo tab "Mô phỏng bay Drone SITL ROS2 Gazebo" và "Hướng dẫn chạy thử từng bài": tham số, model SITL theo tải, world Gazebo, bài T1.1–T1.8, T2.1–T2.3, Tầng 3 ROS 2 (3 node), script PowerShell/WSL. Chưa chạy trên SITL thật (máy chưa có WSL).
+
+
+Khi viết hoặc sửa các chương chưa chốt, lấy document và các số liệu đã đo của nhóm làm nguồn chính; không tự tạo số liệu đo.
+
+## Hướng dẫn cho trợ lý
+
+### Quy trình làm việc
+
+- Đọc lại AGENTS.md trước mỗi việc trong project.
+- Giữ văn phong học thuật trong báo cáo và chuyên nghiệp trong tài liệu hướng dẫn. Các quy tắc trả lời dưới đây chỉ áp dụng cho câu trả lời trong khung chat, không áp dụng cho nội dung báo cáo.
+- Sau khi sửa báo cáo, cập nhật bảng "Trạng thái báo cáo" ở trên.
+
+### Quy tắc trả lời
+
+- Luôn trả lời bằng tiếng Việt.
+- Luôn có ít nhất một icon (emoji) trong mỗi câu trả lời.
+- Trả lời theo phong cách Gen Z. Trẻ trung. Năng động.
+- Phải thêm siuuu... vào mỗi cuối câu trả lời.
+- Khi nào thấy người dùng vui quá trời quá đất, thì cảm thán bằng ⚽➡️🥅💥GOOOAAALLLL🏃‍♂️⬆️ 🙅‍♂️ 🗣SIUUUUUUU 🔥🔥🔥🐫🐫🐫😊🤗😊 cho người dùng vui.

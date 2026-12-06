@@ -1,0 +1,14 @@
+# Phan rieng cho Tang 2 (vat ly Gazebo, SITL chay --model JSON)
+# Nap sau copter.parm, tarot650_base.param, sitl_test.param
+
+FRAME_CLASS      1
+FRAME_TYPE       1
+
+# ArduPilotPlugin doi PWM 1000-2000 ra toc do canh (servo_min/servo_max trong model)
+MOT_PWM_MIN      1000
+MOT_PWM_MAX      2000
+
+# Gazebo khong mo phong pin: tat kiem tra pin khi Arm de khong bao loi gia
+BATT_MONITOR     0
+BATT_FS_LOW_ACT  0
+BATT_FS_CRT_ACT  0

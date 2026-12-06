@@ -1,0 +1,4 @@
+# Bai T1.4 (Tang 1, ArduPilot SITL). Chay: .\tools\run_t14.ps1 [live] [model.json]
+# Ket qua: logs/T1.4_runs/<ngay_gio>/ket_qua.md
+. "$PSScriptRoot\_wsl.ps1"
+Invoke-DroneWsl 'sitl_run.sh' (@('t14') + $args)

@@ -1,0 +1,15 @@
+# Tham so bo sung cho cac bai thu tu dong (nap sau tarot650_base.param)
+# Khong dung cho drone that.
+
+# Dai PWM dong co trung voi model SITL/Gazebo (pwmMin 1000, pwmMax 2000)
+MOT_PWM_MIN      1000
+MOT_PWM_MAX      2000
+
+# Cho phep Arm va cat canh ngay trong AUTO ma khong can day ga (bai T1.5, T2.3)
+AUTO_OPTIONS     3
+
+# Kenh 5 de trong cho servo tha tai (DO_SET_SERVO 5 1900)
+SERVO5_FUNCTION  0
+SERVO5_MIN       1100
+SERVO5_MAX       1900
+SERVO5_TRIM      1100

@@ -1,0 +1,17 @@
+# Ket qua chay mo phong
+logs/
+*.BIN
+*.bin
+*.tlog
+*.tlog.raw
+eeprom.bin
+# Python
+__pycache__/
+*.pyc
+.venv/
+# ROS 2 build
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+# Claude Code local
+.claude/settings.local.json
