@@ -99,6 +99,7 @@ Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuy
 
 - Có `ket_qua.md` chưa chắc bài chạy được: phải thấy `SCRIPT_RC=0` ở mọi lần bay và mỗi lần bay có file `.BIN`.
 - T1.3: lực đẩy đo thấp hơn 1/cosθ vài % khi bay nhanh, vì lực cản thân của SITL tính theo cả trục Z thân và đỡ một phần trọng lượng. Ngưỡng đạt là 5% (doc ghi "dưới vài %").
+- T1.3 trên Gazebo: lực đẩy đo cao hơn 1/cosθ khi bay nhanh, vì khi chúi mũi bay tới, khí thổi dọc trục qua đĩa cánh làm góc tấn lá cánh giảm. LiftDrag không có vận tốc cảm ứng nên với `a0 = 0,3` mất lực quá mức (+9% ở 20°, +22% ở 30°). `sim/canh_quat.py` khớp mô hình cánh (phần tử cánh + động lượng, vận tốc cảm ứng Glauert) với dữ liệu UIUC của APC 14×7 và 16×8 (`docs/canh_quat/`; UIUC không có 15×5,5, quy đổi theo P/D), dự đoán cho cánh 15×5,5: ≈0% ở 10°, +2% ở 20°, +9 đến +15% ở 30°. World dùng `a0 = 0,6` (diện tích lá và `cda` bù lại để lực đẩy và lực cản lá khi treo không đổi). Tiêu chí Gazebo: lệch dưới 5% đến 20°, ở 30° lệch dương và dưới 15% (chuẩn Gazebo của nhóm: +6%).
 - Cửa sổ 3D Gazebo làm mô phỏng chậm. Lấy số liệu báo cáo thì chạy không cửa sổ.
 - Gazebo không mô phỏng pin: dòng, công suất bằng 0, pin luôn 100%.
 - `MOT_THST_HOVER` là giá trị ArduPilot tự học, thay đổi chậm; trong telemetry Tầng 3 nó có thể chưa phản ánh tải khi đang chở, nên cảnh báo ga treo của monitor_node chỉ mang tính tham khảo. Muốn biết ga treo có tải thì dùng T1.1 hoặc T2.1.

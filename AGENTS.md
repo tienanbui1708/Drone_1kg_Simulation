@@ -54,7 +54,8 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
-- 06/12/2026 (khuya): chạy xong Tầng 2 và Tầng 3. Gazebo: WindEffects luôn bật (lực cản thân khi lặng gió), hệ số 0,72 khớp T1.7 Gazebo của nhóm (8,7°/10,3°/23,0°); T1.3 Gazebo vẫn lệch +9% ở 20°, +19–26% ở 30° (giới hạn LiftDrag, chưa xử lý). T2.3 sửa cách đo độ nhích (+0,13 m). Tầng 3 giữ 4.6.3, thêm `ap_status_node` thay `/ap/status`; demo, mission SITL 7/7, mission Gazebo 6/6, failsafe rc và pin nhường quyền đạt.
+- 06/12/2026 (gần nửa đêm): hiệu chỉnh cánh quạt Gazebo theo dữ liệu UIUC (APC 14×7, 16×8, quy đổi P/D sang 15×5,5; `sim/canh_quat.py`, `docs/canh_quat/`): LiftDrag `a0` 0,3 → 0,6, diện tích lá và `cda` bù lại. T1.3 Gazebo +1,3% / +4,4% / +9,8% (dự đoán cánh thật ≈0 / +2 / +9..15%); tiêu chí Gazebo: dưới 5% đến 20°, 30° lệch dương dưới 15% (người dùng duyệt). Chạy lại T1.2, T1.7, T2.1–T2.3, mission ROS 2 Gazebo: đều đạt. Đã xoá bản ArduPilot 4.7.3 build thừa trong WSL.
+- 06/12/2026 (khuya): chạy xong Tầng 2 và Tầng 3. Gazebo: WindEffects luôn bật (lực cản thân khi lặng gió), hệ số 0,72 khớp T1.7 Gazebo của nhóm (8,7°/10,3°/23,0°); T2.3 sửa cách đo độ nhích (+0,13 m). Tầng 3 giữ 4.6.3, thêm `ap_status_node` thay `/ap/status`; demo, mission SITL 7/7, mission Gazebo 6/6, failsafe rc và pin nhường quyền đạt.
 - 06/12/2026 (tối): cài WSL, SITL, Gazebo, ROS 2; chạy Tầng 1 trên Copter-4.6.3, sửa lỗi (đường dẫn model SITL, đọc tham số từ /mnt/c chậm, ghim ArduPilot 4.6.3 vì master đổi tên tham số, GUID_OPTIONS 64, quán tính cố định, hiệu chỉnh lực cản, gió SIM_WIND_T, T1.8 REQUEST_DATA_STREAM). Kết quả log trong `logs/`.
 - 06/12/2026: dựng repo mô phỏng theo tab "Mô phỏng bay Drone SITL ROS2 Gazebo" và "Hướng dẫn chạy thử từng bài": tham số, model SITL theo tải, world Gazebo, bài T1.1–T1.8, T2.1–T2.3, Tầng 3 ROS 2 (3 node), script PowerShell/WSL. Chưa chạy trên SITL thật (máy chưa có WSL).
 

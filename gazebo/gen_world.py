@@ -13,7 +13,11 @@ Mo hinh vat ly (so lieu tu tab "Co so ly thuyet"):
   - Luc day: ArduPilotPlugin doi PWM 1000-2000 ra toc do 0-838 rad/s. Dien tich la duoc chon
     de luc day toi da 1 dong co = 3,29 kgf (Bang 4.3, 25 V):
         2 la * 0.5 * rho * (0.133*838)^2 * A * cla * a0 = 3.29 * 9.81
-    => A = 0,00169 m^2 (cla 4,25; a0 0,3). Luc day ti le binh phuong toc do (T ~ n^2, muc 3.4).
+    => A = 0,000845 m^2 (cla 4,25; a0 0,6). Luc day ti le binh phuong toc do (T ~ n^2, muc 3.4).
+  - a0 = 0,6 rad (ban dau 0,3) hieu chinh theo du lieu canh that UIUC (sim/canh_quat.py): LiftDrag
+    khong co van toc cam ung nen mat luc qua nhieu khi khi thoi doc truc qua dia (T1.3). Voi a0 0,3,
+    T1.3 lech +9% o 20 do, +22% o 30 do; mo hinh khop UIUC du doan +2% va +10-13%. cda giam theo
+    (0,10 -> 0,05) de he so can la canh khi treo (cda * a0) khong doi.
   - Gio va luc can than: WindEffects (luc ti le van toc gio tru van toc drone), he so 0,72: hieu chinh
     theo ket qua Gazebo cua nhom (tan goc nghieng ~ 0,039 x van toc tuong doi: 8,8 do o 4 m/s lang gio,
     11 do khi treo gio 5 m/s). Doc ghi 0,62 nhung voi world nay do duoc: 0,62 cho 6,5 do, 0,85 cho 12 do (o 4 m/s).
@@ -28,7 +32,9 @@ D_NORTH = 250.0
 
 ARM = 0.325 / math.sqrt(2)      # 0,2298 m
 R_CP = 0.133                    # 0,7 R cua canh 15"
-BLADE_AREA = 0.00169
+BLADE_AREA = 0.000845          # giu cla * a0 * A nhu ban a0 = 0,3, A = 0,00169
+A0 = 0.6                       # rad, xem sim/canh_quat.py
+CDA = 0.10 * 0.3 / A0          # giu cda * a0 khong doi
 OMEGA_MAX = 838
 Z0 = 0.28                       # do cao tam khung khi dung tren dat
 M_BASE = 2.78
@@ -77,7 +83,7 @@ def liftdrag_sdf(name, spin):
     for cp, fwd in ((R_CP, spin), (-R_CP, -spin)):
         out.append(f"""
     <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
-      <a0>0.3</a0><alpha_stall>1.4</alpha_stall><cla>4.2500</cla><cda>0.10</cda><cma>0.0</cma>
+      <a0>{A0}</a0><alpha_stall>1.4</alpha_stall><cla>4.2500</cla><cda>{CDA:.3f}</cda><cma>0.0</cma>
       <cla_stall>-0.025</cla_stall><cda_stall>0.0</cda_stall><cma_stall>0.0</cma_stall>
       <area>{BLADE_AREA}</area><air_density>1.2041</air_density>
       <cp>{cp:.3f} 0 0</cp><forward>0 {fwd} 0</forward><upward>0 0 1</upward>
