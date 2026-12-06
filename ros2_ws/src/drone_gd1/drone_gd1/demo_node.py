@@ -5,12 +5,11 @@ import sys
 import time
 
 import rclpy
-from ardupilot_msgs.msg import Status
 from ardupilot_msgs.srv import ArmMotors, ModeSwitch, Takeoff
 from geographic_msgs.msg import GeoPoseStamped
 from rclpy.node import Node
 
-from .ap import GUIDED, LAND, QOS_AP
+from .ap import GUIDED, LAND, QOS_AP, dang_ky_status
 
 
 class Demo(Node):
@@ -18,7 +17,7 @@ class Demo(Node):
         super().__init__("demo_node")
         self.status = None
         self.geo = None
-        self.create_subscription(Status, "/ap/status", lambda m: setattr(self, "status", m), QOS_AP)
+        dang_ky_status(self, lambda m: setattr(self, "status", m))
         self.create_subscription(GeoPoseStamped, "/ap/geopose/filtered", lambda m: setattr(self, "geo", m), QOS_AP)
         self.mode = self.create_client(ModeSwitch, "/ap/mode_switch")
         self.arm = self.create_client(ArmMotors, "/ap/arm_motors")
@@ -41,7 +40,7 @@ class Demo(Node):
 
     def run(self):
         log = self.get_logger().info
-        self.wait(lambda: self.status is not None and self.geo is not None, 60, "co /ap/status va geopose")
+        self.wait(lambda: self.status is not None and self.geo is not None, 60, "co trang thai FC va geopose")
         log("TRANG_THAI GUIDED t=0")
         self.wait(lambda: self.call(self.mode, ModeSwitch.Request(mode=GUIDED)) is not None and
                   self.status.mode == GUIDED, 30, "vao GUIDED")

@@ -302,6 +302,9 @@ class Sim:
             self._sitl_cmd(workdir), cwd=workdir, stdout=sitl_log,
             stderr=subprocess.STDOUT, start_new_session=True))
         self._connect(self.port0, timeout=60)
+        if self.backend == "gz":
+            from . import gz
+            gz.set_wind(0)   # bat WindEffects voi gio 0 de co luc can than khi bay
 
     def _connect(self, port, timeout):
         t0 = time.time()

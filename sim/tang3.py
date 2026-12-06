@@ -48,7 +48,7 @@ def t3(out, args):
         with Sim(out, "T3", backend=args.backend, world=world, gui=args.gui, instance=0, dds=True,
                  track=True) as sim:
             if args.ros_mode == "demo":
-                cmd = "ros2 run drone_gd1 demo_node"
+                cmd = "ros2 launch drone_gd1 demo.launch.py"
             else:
                 cmd = (f"ros2 launch drone_gd1 mission.launch.py use_gazebo:={'true' if gz_mode else 'false'} "
                        f"out_dir:={out}")

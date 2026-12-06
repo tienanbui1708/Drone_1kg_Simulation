@@ -88,9 +88,10 @@ def t23(out, args):
     rows, n_ok, n = tieu_chi_mission(r)
     d = L.load(sim.bin, ["CTUN", "RCOU"])
     td = r["t_drop"] or t_drop
-    truoc = L.window(d["CTUN"], td - 2, td)
-    sau = L.window(d["CTUN"], td, td + 4)
-    nay = max(L.col(sau, "Alt")) - L.mean(L.col(truoc, "Alt"))
+    # Moc: do cao dung luc tha (drone vua ha xuong 4 m, 2 s truoc do van dang ha nen khong lay trung binh).
+    # Xet 3 s cho tai (truoc khi mission cho len lai 25 m).
+    sau = L.window(d["CTUN"], td, td + 3)
+    nay = max(L.col(sau, "Alt")) - L.at(d["CTUN"], td, "Alt")
     pwm_truoc = L.mean(L.motor_pwm(L.window(d["RCOU"], td - 2.5, td - 0.5)))
     pwm_sau = L.mean(L.motor_pwm(L.window(d["RCOU"], td + 2, td + 3)))
     thh_truoc = L.at(d["CTUN"], td - 0.5, "ThH")

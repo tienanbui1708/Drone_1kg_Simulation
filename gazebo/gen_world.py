@@ -14,7 +14,9 @@ Mo hinh vat ly (so lieu tu tab "Co so ly thuyet"):
     de luc day toi da 1 dong co = 3,29 kgf (Bang 4.3, 25 V):
         2 la * 0.5 * rho * (0.133*838)^2 * A * cla * a0 = 3.29 * 9.81
     => A = 0,00169 m^2 (cla 4,25; a0 0,3). Luc day ti le binh phuong toc do (T ~ n^2, muc 3.4).
-  - Gio: WindEffects, he so 0,62 (hieu chinh de goc nghieng khop Tang 1 o 5 m/s).
+  - Gio va luc can than: WindEffects (luc ti le van toc gio tru van toc drone), he so 0,72: hieu chinh
+    theo ket qua Gazebo cua nhom (tan goc nghieng ~ 0,039 x van toc tuong doi: 8,8 do o 4 m/s lang gio,
+    11 do khi treo gio 5 m/s). Doc ghi 0,62 nhung voi world nay do duoc: 0,62 cho 6,5 do, 0,85 cho 12 do (o 4 m/s).
 """
 import argparse
 import math
@@ -217,7 +219,7 @@ def world_sdf(tai=1.0, lech=(0.0, 0.0), name="tarot_world"):
   <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
   <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
   <plugin filename="gz-sim-wind-effects-system" name="gz::sim::systems::WindEffects">
-    <force_approximation_scaling_factor>0.62</force_approximation_scaling_factor>
+    <force_approximation_scaling_factor>0.72</force_approximation_scaling_factor>
     <horizontal>
       <magnitude><time_for_rise>2</time_for_rise></magnitude>
       <direction><time_for_rise>2</time_for_rise></direction>

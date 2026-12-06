@@ -20,7 +20,9 @@ def detach_payload():
 
 def set_wind(speed_from_north, world=WORLD_NAME):
     """Gio thoi tu huong Bac (toc do m/s). Gazebo: x Dong, y Bac, z len."""
-    enable = "true" if speed_from_north > 0 else "false"
+    # Luon bat WindEffects (ke ca gio 0): plugin tinh luc theo van toc gio tru van toc link, nen khi lang gio
+    # drone bay van chiu luc can. Tat di thi Gazebo khong con luc can than (bay 4 m/s nghieng 0 do).
+    enable = "true"
     return gz_pub(f"/world/{world}/wind", "gz.msgs.Wind",
                   f"linear_velocity: {{x: 0, y: {-speed_from_north:.2f}, z: 0}}, enable_wind: {enable}")
 

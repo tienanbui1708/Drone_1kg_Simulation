@@ -11,14 +11,13 @@ import os
 import time
 
 import rclpy
-from ardupilot_msgs.msg import Status
 from geographic_msgs.msg import GeoPoseStamped
 from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState
 from std_msgs.msg import Float32, String
 
-from .ap import QOS_AP, TEN_MODE, ne_tu
+from .ap import QOS_AP, TEN_MODE, ne_tu, dang_ky_status
 
 COT = ["t", "mode", "armed", "bac_m", "dong_m", "cao_m", "toc_do_m_s", "pin_v", "pin_a", "pin_pct",
        "thst_hover", "mission", "tai"]
@@ -44,7 +43,7 @@ class MonitorNode(Node):
         self.w = csv.DictWriter(self.f, fieldnames=COT)
         self.w.writeheader()
         self.create_subscription(GeoPoseStamped, "/ap/geopose/filtered", lambda m: setattr(self, "geo", m), QOS_AP)
-        self.create_subscription(Status, "/ap/status", self._on_status, QOS_AP)
+        dang_ky_status(self, self._on_status)
         self.create_subscription(BatteryState, "/ap/battery", lambda m: setattr(self, "batt", m), QOS_AP)
         self.create_subscription(TwistStamped, "/ap/twist/filtered", lambda m: setattr(self, "twist", m), QOS_AP)
         self.create_subscription(Float32, "/drone_gd1/thst_hover", lambda m: setattr(self, "hover", m.data), 10)

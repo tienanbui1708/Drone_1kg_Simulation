@@ -10,7 +10,7 @@ import sys
 import time
 
 import rclpy
-from ardupilot_msgs.msg import GlobalPosition, Status
+from ardupilot_msgs.msg import GlobalPosition
 from ardupilot_msgs.srv import ArmMotors, ModeSwitch, Takeoff
 from geographic_msgs.msg import GeoPoseStamped
 from rclpy.node import Node
@@ -18,7 +18,7 @@ from sensor_msgs.msg import BatteryState
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
-from .ap import GUIDED, QOS_AP, RTL, TEN_MODE, latlon_tu, ne_tu
+from .ap import GUIDED, QOS_AP, RTL, TEN_MODE, dang_ky_status, latlon_tu, ne_tu
 
 # GlobalPosition: chi dung lat, lon, alt
 MASK_CHI_VI_TRI = 8 | 16 | 32 | 64 | 128 | 256 | 1024 | 2048
@@ -53,7 +53,7 @@ class MissionNode(Node):
         self.last_print = 0.0
 
         self.create_subscription(GeoPoseStamped, "/ap/geopose/filtered", self._on_geo, QOS_AP)
-        self.create_subscription(Status, "/ap/status", self._on_status, QOS_AP)
+        dang_ky_status(self, self._on_status)
         self.create_subscription(BatteryState, "/ap/battery", lambda m: setattr(self, "batt", m), QOS_AP)
         self.pub_target = self.create_publisher(GlobalPosition, "/ap/cmd_gps_pose", 10)
         self.pub_state = self.create_publisher(String, "/drone_gd1/mission_state", 10)

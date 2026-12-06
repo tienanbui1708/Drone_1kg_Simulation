@@ -21,12 +21,13 @@ def generate_launch_description():
                    parameters=[cfg], output="screen")
     payload = Node(package="drone_gd1", executable="payload_node", name="payload_node",
                    parameters=[cfg, {"use_gazebo": use_gz}], output="screen")
+    status = Node(package="drone_gd1", executable="ap_status_node", name="ap_status_node", output="screen")
     monitor = Node(package="drone_gd1", executable="monitor_node", name="monitor_node",
                    parameters=[cfg, {"out_dir": out_dir}], output="screen")
     return LaunchDescription([
         DeclareLaunchArgument("use_gazebo", default_value="false"),
         DeclareLaunchArgument("out_dir", default_value="/tmp"),
-        mission, payload, monitor,
+        status, mission, payload, monitor,
         # mission_node xong (XONG hoac HUY) thi tat ca launch
         RegisterEventHandler(OnProcessExit(target_action=mission,
                                            on_exit=[EmitEvent(event=Shutdown(reason="mission xong"))])),

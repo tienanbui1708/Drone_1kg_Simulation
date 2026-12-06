@@ -24,7 +24,7 @@ sim/             mã Python chạy bài và phân tích log (.BIN)
   tang1.py         T1.1–T1.8      tang2.py   T2.2, T2.3      tang3.py   ROS 2
   ly_thuyet.py     đối chiếu lý thuyết (không cần SITL)
   mp_relay.py      trạm chuyển tiếp Mission Planner, cổng 5780
-ros2_ws/src/drone_gd1/   package ROS 2: mission_node, payload_node, monitor_node, demo_node
+ros2_ws/src/drone_gd1/   package ROS 2: mission_node, payload_node, monitor_node, demo_node, ap_status_node
 tools/           lệnh PowerShell (Windows) và bash (WSL); tools/setup/ để cài môi trường
 docs/            T1.5_mission.waypoints, HuongDan_Bay_SITL_MissionPlanner.md
 logs/            kết quả từng lần chạy (không đưa vào git)
@@ -75,7 +75,7 @@ Xem bài tự động trên Mission Planner: `.\tools\mp_relay.ps1` một lần 
 
 | Cổng | Dùng cho |
 |:---|:---|
-| 5760 / 5762 / 5763 | SITL bay tay, Gazebo, Tầng 3 (SERIAL0 / SERIAL1 / SERIAL2). Tầng 3: script giữ 5760, payload_node dùng 5763 |
+| 5760 / 5762 / 5763 | SITL bay tay, Gazebo, Tầng 3 (SERIAL0 / SERIAL1 / SERIAL2). Tầng 3: script giữ 5760, ap_status_node dùng 5762, payload_node dùng 5763 |
 | 5770 / 5772 / 5773 | SITL riêng của bài Tầng 1. T1.8 đo trên 5773 |
 | 5780 | Trạm chuyển tiếp cho Mission Planner (tự đổi giữa 5762 và 5772) |
 | 9002 (UDP) | Gazebo ↔ SITL (JSON) |
@@ -92,7 +92,7 @@ Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuy
 - Công suất treo 445 W / 20 A ở 3,9 kg, tỉ lệ m^1,5 (285 W ở 2,9 kg), dùng cho `refCurrent` của từng model.
 - Lực cản (`refSpd`, `refAngle`) hiệu chỉnh theo kết quả T1.7 của nhóm (lặng gió bay 4 m/s nghiêng 8,5°), tính cả lực cản thân (∝ v²) và lực cản động lượng cánh quạt (`mdrag_coef`) như SITL mô phỏng: `refAngle = 36,2°`. Điện trở trong pin `refBatRes = 0,01 Ω` là giả định, chưa đo.
 - Mômen quán tính cố định `[0,103; 0,103; 0,206] kg·m²` cho mọi mức tải (giá trị SITL tự tính cho 3,9 kg; giả định, chưa đo). Để SITL tự tính theo khối lượng thì drone nhẹ bị dao động (PWM nhảy 1150–1725 µs), vì lực đẩy tối đa không đổi mà quán tính giảm; tải 1 kg treo dưới tâm gần như không thêm quán tính.
-- Gazebo: diện tích lá cánh chọn để lực đẩy tối đa bằng 3,29 kgf ở 838 rad/s; gió WindEffects hệ số 0,62.
+- Gazebo: diện tích lá cánh chọn để lực đẩy tối đa bằng 3,29 kgf ở 838 rad/s; gió và lực cản thân bằng WindEffects hệ số 0,72 (luôn bật, kể cả lặng gió), hiệu chỉnh theo kết quả Gazebo của nhóm: lặng gió 4 m/s nghiêng 8,8°, treo gió 5 m/s nghiêng 11°. Doc ghi 0,62 nhưng với world này đo được 0,62 cho 6,5°, 0,85 cho 12°; nội suy ra 0,72.
 - Fence 300 m và RTL 25 m chỉ là cấu hình mô phỏng; bay thử thật dùng bảng failsafe trong báo cáo.
 
 ## Lưu ý khi đọc kết quả
@@ -102,4 +102,6 @@ Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuy
 - Cửa sổ 3D Gazebo làm mô phỏng chậm. Lấy số liệu báo cáo thì chạy không cửa sổ.
 - Gazebo không mô phỏng pin: dòng, công suất bằng 0, pin luôn 100%.
 - `MOT_THST_HOVER` là giá trị ArduPilot tự học, thay đổi chậm; trong telemetry Tầng 3 nó có thể chưa phản ánh tải khi đang chở, nên cảnh báo ga treo của monitor_node chỉ mang tính tham khảo. Muốn biết ga treo có tải thì dùng T1.1 hoặc T2.1.
+- Topic `/ap/status` (`ardupilot_msgs/Status`) chỉ có từ ArduPilot 4.7; bản 4.6.3 đang ghim chưa có. `ap_status_node` đọc HEARTBEAT qua MAVLink (chỉ đọc) và phát chế độ, trạng thái Arm lên `/drone_gd1/ap_status`; mọi lệnh bay vẫn đi qua ROS 2 (`/ap/mode_switch`, `/ap/arm_motors`, `/ap/experimental/takeoff`, `/ap/cmd_gps_pose`). Firmware có `/ap/status` thì các node dùng luôn topic đó.
+- Ở bài failsafe Tầng 3, drone RTL trước khi tới D nên hai tiêu chí lúc thả hiện KHONG DAT là đúng kịch bản; bài đạt khi mission_node NHUONG_QUYEN và drone tự về H.
 - Tầng 3 dọn các node `drone_gd1`, Agent, SITL và Gazebo cũ trước mỗi lần chạy, tránh trường hợp node mồ côi của lần trước trả lời dịch vụ `/drone_gd1/drop`.
