@@ -2,7 +2,7 @@
     "mass": 3.65,
     "diagonal_size": 0.65,
     "refSpd": 10.0,
-    "refAngle": 43.0,
+    "refAngle": 36.2,
     "refVoltage": 22.2,
     "refCurrent": 18.11,
     "refAlt": 0,
@@ -20,5 +20,10 @@
     "slew_max": 0,
     "disc_area": 0.456,
     "mdrag_coef": 0.1,
-    "num_motors": 4
+    "num_motors": 4,
+    "moment_inertia": [
+        0.103,
+        0.103,
+        0.206
+    ]
 }

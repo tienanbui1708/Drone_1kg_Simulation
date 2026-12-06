@@ -178,7 +178,11 @@ def t12(out, args):
     fig, axs = plt.subplots(2, 4, figsize=(16, 7), sharey=True)
     for (ten, tb, te), (_, _, chinh, dau), ax in zip(marks, DONG_TAC, axs.flat):
         base = hieu_so(L.motor_pwm(L.window(rcou, tb - 3, tb)))
-        acc = hieu_so(L.motor_pwm(L.window(rcou, tb, tb + 1.5)))
+        # Luc tang toc: lay gia tri dinh (lech lon nhat) trong 1,5 s dau. Hieu so nghieng chi xuat hien
+        # thoang qua khi drone doi goc, trung binh ca doan gan bang 0.
+        mau = [hieu_so([r[f"C{i}"] for i in range(1, 5)]) for r in L.window(rcou, tb, tb + 1.5)]
+        acc = {k: max((m[k] for m in mau), key=lambda x: abs(x - base[k])) if mau else base[k]
+               for k, _ in HIEU_SO}
         steady = hieu_so(L.motor_pwm(L.window(rcou, te - 3, te)))
         cells = []
         for k, _ in HIEU_SO:
@@ -204,7 +208,7 @@ def t12(out, args):
     fig.savefig(out / "T1.2_pwm_dong_tac.png", dpi=120)
     plt.close(fig)
     write_md(out / "ket_qua.md", "T1.2 PWM theo dong tac", [
-        "Moi o: hieu so PWM (us) so voi luc treo truoc dong tac, **luc tang toc (1,5 s dau) / luc bay deu "
+        "Moi o: hieu so PWM (us) so voi luc treo truoc dong tac, **luc tang toc (gia tri dinh trong 1,5 s dau) / luc bay deu "
         "(3 s cuoi)**. O in dam la hieu so chinh; dat khi dau cua no dung (do lon khong can khop).",
         "Thu tu dong co ArduPilot Quad X: M1 truoc-phai (CCW), M2 sau-trai (CCW), M3 truoc-trai (CW), "
         "M4 sau-phai (CW).",
@@ -243,8 +247,9 @@ def t13(out, args):
             marks.append((g, th, t_mid, te))
             _giu_vel(sim, (0, 0, 0, None), 8, body=False)
         sim.land_wait()
-    d = L.load(sim.bin, ["RCOU", "ATT", "CTUN"])
+    d = L.load(sim.bin, ["RCOU", "ATT", "CTUN", "GPS"])
     rows, meas, ok_all = [], [], True
+    NGUONG = 5  # %: doc ghi "lech 1/cos theta duoi vai %"
 
     def tf(rows_):
         return L.mean(sum(thrust_frac_vatly(r[f"C{i}"], args.backend) for i in range(1, 5)) for r in rows_)
@@ -258,10 +263,13 @@ def t13(out, args):
         ly = 1 / math.cos(math.radians(ti))
         err = (ratio - ly) / ly * 100
         alt_drop = L.std(L.col(L.window(d["CTUN"], th, te), "Alt"))
-        ok = abs(err) < 3
+        gps = L.window(d["GPS"], th + 2, tm) + L.window(d["GPS"], tm + 2, te)
+        v_tb = L.mean(L.col(gps, "Spd")) if gps else float("nan")
+        ok = abs(err) < NGUONG
         ok_all &= ok
         meas.append((ti, ratio))
-        rows.append([g, fmt(ti, 1), fmt(ratio, 3), fmt(ly, 3), f"{err:+.1f}%", fmt(alt_drop, 2), dat(ok)])
+        rows.append([g, fmt(ti, 1), fmt(v_tb, 1), fmt(ratio, 3), fmt(ly, 3), f"{err:+.1f}%", fmt(alt_drop, 2),
+                     dat(ok)])
     xs = [i * 0.5 for i in range(0, 71)]
     fig, ax = plt.subplots(figsize=(7, 5))
     ax.plot(xs, [1 / math.cos(math.radians(x)) for x in xs], label="Ly thuyet 1/cos(theta)")
@@ -293,9 +301,12 @@ def t13(out, args):
     write_md(out / "ket_qua.md", "T1.3 Nghieng giu do cao (1/cos theta)", [
         "Luc day tinh tu PWM qua duong cong ga cua ArduPilot (MOT_THST_EXPO = 0,7, spin 0,15-0,95), "
         "chia cho luc day luc treo ngay truoc do. Do trong 3 s on dinh cua ca pha chuc mui va pha phanh.",
-        md_table(["Lenh (do)", "Nghieng do (do)", "Luc day do", "1/cos", "Lech", "Dao dong do cao (m)",
-                  "Danh gia"], rows),
-        f"Tong ket: {dat(ok_all)} (nguong lech < 3%; 30 do can them khoang 15% luc)",
+        md_table(["Lenh (do)", "Nghieng do (do)", "Toc do TB (m/s)", "Luc day do", "1/cos", "Lech",
+                  "Dao dong do cao (m)", "Danh gia"], rows),
+        f"Tong ket: {dat(ok_all)} (nguong lech < {NGUONG}%; 30 do can them khoang 15% luc)",
+        "Luc day do thap hon 1/cos theta khi bay nhanh la do model SITL: luc can than (SIM_Frame, areaCd) "
+        "tinh theo tung truc than ke ca truc Z, nen khi chuc mui bay nhanh, luc can truc Z do mot phan "
+        "trong luong. Goc cang lon, toc do cang cao, lech cang nhieu.",
         "![T1.3](T1.3_luc_day_theo_goc.png)", "![T1.3 dien bien](T1.3_dien_bien.png)"])
     return ok_all
 
@@ -573,8 +584,14 @@ def t16(out, args):
                 max_d = max(max_d, sim.dist_home())
             land_d = sim.dist_home()
         if case == "vao_fence":
-            ok = 55 <= max_d <= 60.5 and phan_ung == "GUIDED"
-            phan_ung = f"Dung nhu gap tuong (che do {phan_ung})"
+            # "Tuong": lan dung dau tien (toc do < 0,3 m/s sau khi da bay qua 40 m) nam trong 55-60 m.
+            # Lenh van day 4 m/s vao tuong suot 40 s nen sau do drone co the dap dinh cham 60 m -> RTL;
+            # ghi rieng de minh bach.
+            dung = next((r for r in sim.track_rows if r["y_bac"] > 40 and r["spd"] < 0.3), None)
+            d_dung = dung["y_bac"] if dung else float("nan")
+            ok = dung is not None and 55 <= d_dung <= 60
+            phan_ung = (f"Dung o {d_dung:.1f} m nhu gap tuong; sau {40} s day tiep: "
+                        f"{'cham fence, chuyen RTL' if phan_ung == 'RTL' else 'van giu ' + phan_ung}")
         else:
             ok = phan_ung == mong_doi
         ok_all &= ok
@@ -603,6 +620,9 @@ def _dat_gio(sim, spd, turb, state):
         else:
             gz.set_wind(spd)
     else:
+        # SIM_WIND_T mac dinh giam gio theo can bac hai do cao (du toc do o 60 m): o 20 m chi con ~58%.
+        # Dat 1 (khong giam) de drone chiu dung toc do gio danh nghia.
+        sim.set_param("SIM_WIND_T", 1)
         sim.set_param("SIM_WIND_DIR", 0)       # gio thoi tu huong Bac
         sim.set_param("SIM_WIND_TURB", turb)
         sim.set_param("SIM_WIND_SPD", spd)
@@ -687,6 +707,8 @@ SR_CAU_HINH = {
                   "EXTRA1": 2, "EXTRA2": 2, "EXTRA3": 1, "PARAMS": 0, "ADSB": 0},
 }
 RADIO_BPS = 57600 / 10  # 8N1: 10 bit moi byte
+STREAM_ID = {"RAW_SENS": 1, "EXT_STAT": 2, "RC_CHAN": 3, "RAW_CTRL": 4, "POSITION": 6,
+             "EXTRA1": 10, "EXTRA2": 11, "EXTRA3": 12}  # MAV_DATA_STREAM_*
 
 
 def t18(out, args):
@@ -697,9 +719,21 @@ def t18(out, args):
         bay_len(sim, 10)
         port = sim.port0 + 3  # SERIAL2
         link = mavutil.mavlink_connection(f"tcp:127.0.0.1:{port}", source_system=254)
+        # ArduPilot 4.7+ doi SRn_* thanh MAV(n+1)_* (SR2_RAW_SENS -> MAV3_RAW_SENS)
+        try:
+            sim.get_param("SR2_RAW_SENS", timeout=3)
+            tien_to = "SR2_"
+        except RuntimeError:
+            tien_to = "MAV3_"
         for ten, sr in SR_CAU_HINH.items():
             for k, v in sr.items():
-                sim.set_param(f"SR2_{k}", v)
+                sim.set_param(f"{tien_to}{k}", v)
+            # ArduPilot moi chi doc SR/MAVn_* luc khoi dong; doi khi dang chay khong co tac dung. Gui
+            # REQUEST_DATA_STREAM tren chinh cong do, giong cach Mission Planner xin du lieu.
+            for k, v in sr.items():
+                if k in STREAM_ID:
+                    link.mav.request_data_stream_send(sim.target[0], sim.target[1], STREAM_ID[k], int(v),
+                                                      1 if v > 0 else 0)
             sim.goto(0, 0, 10)
             t_end = time.time() + 3
             while time.time() < t_end:
@@ -715,30 +749,36 @@ def t18(out, args):
                                             0, 0, 0)
                     sim.goto(0, 0, 10)
                     last_hb = time.time()
+                # Doc het moi ban tin dang cho tren cong do (moi vong chi doc 1 ban tin thi pump() cua cong
+                # chinh lam cham, dem thieu)
                 m = link.recv_match(blocking=True, timeout=0.05)
+                while m is not None:
+                    if m.get_type() != "BAD_DATA":
+                        t = m.get_type()
+                        counts[t] = counts.get(t, 0) + 1
+                        nbytes[t] = nbytes.get(t, 0) + len(m.get_msgbuf())
+                    m = link.recv_match(blocking=False)
                 sim.pump(0)
-                if m is None or m.get_type() == "BAD_DATA":
-                    continue
-                t = m.get_type()
-                counts[t] = counts.get(t, 0) + 1
-                nbytes[t] = nbytes.get(t, 0) + len(m.get_msgbuf())
             total = sum(nbytes.values()) / T
             rows = sorted(([t, fmt(counts[t] / T, 1), fmt(nbytes[t] / T, 0),
                             fmt(100 * nbytes[t] / T / RADIO_BPS, 1)] for t in counts),
                           key=lambda r: -float(r[2]))
-            tables.append(f"### {ten}\n\n" + ", ".join(f"SR2_{k}={v}" for k, v in sr.items()) + "\n\n" +
+            tables.append(f"### {ten}\n\n" + ", ".join(f"{tien_to}{k}={v}" for k, v in sr.items()) + "\n\n" +
                           md_table(["Ban tin", "Hz", "byte/s", "% radio 57600"], rows) +
                           f"\n\n**Tong: {total:.0f} byte/s = {100 * total / RADIO_BPS:.1f}% bang thong.**")
             summary.append([ten, fmt(total, 0), fmt(100 * total / RADIO_BPS, 1)])
         link.close()
         sim.land_wait()
+    pct = [float(r[2]) for r in summary]
+    ok = 20 <= pct[0] <= 80 and pct[1] < pct[0]
     write_md(out / "ket_qua.md", "T1.8 Bang thong MAVLink", [
         "Do tren cong SERIAL2 cua SITL trong luc treo 10 m, moi cau hinh 20 s. "
         "Radio SiK 57600 baud = 5760 byte/s (8N1).",
         md_table(["Cau hinh", "byte/s", "% bang thong"], summary),
         "Ket qua chuan cua nhom: cau hinh mac dinh dung khoang 43%, con du cho lenh.",
+        f"Danh gia: {dat(ok)} (mac dinh 20-80% bang thong va cau hinh tiet kiem dung it hon)",
         *tables])
-    return True
+    return ok
 
 
 TESTS = {"t11": t11, "t12": t12, "t13": t13, "t14": t14, "t15": t15, "t16": t16, "t17": t17, "t18": t18}

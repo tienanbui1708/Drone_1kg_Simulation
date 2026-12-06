@@ -46,8 +46,10 @@ SPIN_MAX = 0.95
 PWM_MIN = 1000
 PWM_MAX = 2000
 
-MODE_ID = mavutil.mode_mapping_acm
-MODE_NAME = {v: k for k, v in MODE_ID.items()}
+# pymavlink moi: mode_mapping_acm la {so: ten}; ban cu: {ten: so}
+_acm = mavutil.mode_mapping_acm
+MODE_NAME = dict(_acm) if all(isinstance(k, int) for k in _acm) else {v: k for k, v in _acm.items()}
+MODE_ID = {v: k for k, v in MODE_NAME.items()}
 
 
 # ---------------------------------------------------------------- toa do
@@ -204,7 +206,15 @@ class Sim:
 
     # ---------------- khoi dong / tat
     def __enter__(self):
-        self.start()
+        try:
+            self.start()
+        except BaseException:
+            # Khong de lai SITL/Gazebo mo coi giu cong khi khoi dong hong
+            try:
+                self.stop()
+            except Exception:
+                pass
+            raise
         return self
 
     def __exit__(self, exc_type, exc, tb):
@@ -224,12 +234,19 @@ class Sim:
             defaults.append(PARAMS_DIR / "gz_tarot650.param")
             model_arg = "JSON"
         else:
-            model_arg = f"quad:{MODELS_DIR / self.model}"
+            # SITL chi doc duoc duong dan tuong doi (tinh tu thu muc chay): chep model vao workdir
+            shutil.copy(MODELS_DIR / self.model, workdir / self.model)
+            model_arg = f"quad:{self.model}"
         if self.dds:
             self.extra_params.setdefault("DDS_ENABLE", 1)
             self.extra_params.setdefault("DDS_UDP_PORT", 2019)
+        # SITL doc lai file --defaults nhieu lan khi khoi dong; doc tu /mnt/c (o Windows) rat cham,
+        # qua 60 s chua co HEARTBEAT. Chep vao workdir (o Linux) truoc.
+        pdir = workdir / "params"
+        pdir.mkdir(exist_ok=True)
+        defaults = [Path(shutil.copy(p, pdir / p.name)) for p in defaults]
         if self.extra_params:
-            extra = workdir / "extra.param"
+            extra = pdir / "extra.param"
             extra.write_text("".join(f"{k} {v}\n" for k, v in self.extra_params.items()))
             defaults.append(extra)
         home = f"{HOME_LAT},{HOME_LON},{HOME_ALT},{HOME_HDG}"
@@ -526,13 +543,15 @@ class Sim:
         def arrived():
             cn, ce = self.ne()
             return math.hypot(cn - n, ce - e) < tol and abs(self.rel_alt() - alt) < 0.5
+        # Gui mot lan: dich vi tri trong GUIDED khong het han. Gui lai lien tuc lam WPNav (GUID_OPTIONS 64)
+        # tinh lai doan bay tu dau, drone khong bao gio tang toc toi WPNAV_SPEED.
         self.goto(n, e, alt)
-        self.wait(arrived, timeout, f"toi ({n:.0f}, {e:.0f}, {alt:.0f})",
-                  every=(2.0, lambda: self.goto(n, e, alt)))
+        self.wait(arrived, timeout, f"toi ({n:.0f}, {e:.0f}, {alt:.0f})")
 
     def vel(self, vx, vy, vz, yaw_rate=None, body=False):
         """Toc do (m/s). body=True: vx tien, vy phai; nguoc lai: Bac, Dong. vz duong la xuong."""
-        mask = 0b0000110111000111 if yaw_rate is None else 0b0000010111000111
+        # Luon gui yaw_rate (0 neu khong xoay): neu bo qua yaw, Copter tu quay mui theo huong bay
+        mask = 0b0000010111000111
         frame = mavutil.mavlink.MAV_FRAME_BODY_OFFSET_NED if body else mavutil.mavlink.MAV_FRAME_LOCAL_NED
         self.master.mav.set_position_target_local_ned_send(
             0, self.target[0], self.target[1], frame, mask, 0, 0, 0, vx, vy, vz, 0, 0, 0, 0,

@@ -98,6 +98,16 @@ class MissionNode(Node):
         return ne_tu(self.home[0], self.home[1], pos.latitude, pos.longitude)
 
     def _goto(self, n, e, alt):
+        # Chi gui khi dich doi (gui 3 lan vi QoS best effort). Gui lai lien tuc lam WPNav cua ArduPilot
+        # tinh lai doan bay tu dau, drone khong tang toc duoc toi WPNAV_SPEED.
+        dich = (round(n, 2), round(e, 2), round(float(alt), 2))
+        if dich == getattr(self, "_dich_cu", None):
+            self._so_lan_gui += 1
+            if self._so_lan_gui > 3:
+                return
+        else:
+            self._dich_cu = dich
+            self._so_lan_gui = 1
         lat, lon = latlon_tu(self.home[0], self.home[1], n, e)
         msg = GlobalPosition()
         msg.header.stamp = self.get_clock().now().to_msg()

@@ -33,11 +33,13 @@ logs/            kết quả từng lần chạy (không đưa vào git)
 ## Cài đặt (một lần, trong WSL Ubuntu 24.04)
 
 ```bash
-bash tools/setup/install_sitl.sh        # Tầng 1: ArduPilot SITL + ~/venv-ardupilot (pymavlink, matplotlib)
+bash tools/setup/install_sitl.sh        # Tầng 1: ArduPilot SITL (Copter-4.6.3) + ~/venv-ardupilot (pymavlink, matplotlib)
 bash tools/setup/install_gazebo.sh      # Tầng 2: Gazebo Harmonic + ardupilot_gazebo
 bash tools/setup/install_ros2.sh        # Tầng 3: ROS 2 Jazzy, micro-ROS Agent, SITL build lại với DDS
 bash tools/setup/build_drone_gd1.sh     # package drone_gd1
 ```
+
+ArduPilot được ghim ở bản ổn định `Copter-4.6.3` (đổi bằng biến `AP_TAG`). Bản master đổi tên nhiều tham số (`WPNAV_SPEED` → `WP_SPD`, `RTL_ALT` → `RTL_ALT_M`, `SRn_*` → `MAVn_*`) và bỏ qua tên cũ mà không báo lỗi, nên `tarot650_base.param` mất tác dụng. Micro-XRCE-DDS-Gen ghim ở v4.5.1 cho khớp bản 4.6.3.
 
 Script PowerShell tự tìm thư mục dự án (không cần đường dẫn cố định) và gọi WSL bản `Ubuntu`; đổi bản khác bằng biến `DRONE_WSL_DISTRO`. Nếu PowerShell chặn script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
@@ -88,13 +90,15 @@ Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuy
 - Lực đẩy tối đa một động cơ 3,29 kgf ở pin đầy (bảng thử X4112S KV400, cánh 15×5,5, 25 V). Ga treo lý thuyết `MOT_THST_HOVER = m / (4 × 3,29)`: 0,220 (2,9 kg) đến 0,296 (3,9 kg). Model SITL dùng đúng giá trị này cho `hoverThrOut`.
 - PWM treo dự đoán từ đường cong ga ArduPilot (`MOT_THST_EXPO = 0,7`, spin 0,15–0,95): 1527 µs ở 3,9 kg. Trên Gazebo, lực đẩy LiftDrag tỉ lệ bình phương tốc độ cánh, nên dự đoán là 1544 µs ở 3,9 kg và 1469 µs ở 2,9 kg. Chạy `python3 -m sim.ly_thuyet` để in bảng đối chiếu.
 - Công suất treo 445 W / 20 A ở 3,9 kg, tỉ lệ m^1,5 (285 W ở 2,9 kg), dùng cho `refCurrent` của từng model.
-- Lực cản thân (`refSpd`, `refAngle`) hiệu chỉnh theo kết quả T1.7 của nhóm (lặng gió bay 4 m/s nghiêng 8,5°). Điện trở trong pin `refBatRes = 0,01 Ω` là giả định, chưa đo.
+- Lực cản (`refSpd`, `refAngle`) hiệu chỉnh theo kết quả T1.7 của nhóm (lặng gió bay 4 m/s nghiêng 8,5°), tính cả lực cản thân (∝ v²) và lực cản động lượng cánh quạt (`mdrag_coef`) như SITL mô phỏng: `refAngle = 36,2°`. Điện trở trong pin `refBatRes = 0,01 Ω` là giả định, chưa đo.
+- Mômen quán tính cố định `[0,103; 0,103; 0,206] kg·m²` cho mọi mức tải (giá trị SITL tự tính cho 3,9 kg; giả định, chưa đo). Để SITL tự tính theo khối lượng thì drone nhẹ bị dao động (PWM nhảy 1150–1725 µs), vì lực đẩy tối đa không đổi mà quán tính giảm; tải 1 kg treo dưới tâm gần như không thêm quán tính.
 - Gazebo: diện tích lá cánh chọn để lực đẩy tối đa bằng 3,29 kgf ở 838 rad/s; gió WindEffects hệ số 0,62.
 - Fence 300 m và RTL 25 m chỉ là cấu hình mô phỏng; bay thử thật dùng bảng failsafe trong báo cáo.
 
 ## Lưu ý khi đọc kết quả
 
 - Có `ket_qua.md` chưa chắc bài chạy được: phải thấy `SCRIPT_RC=0` ở mọi lần bay và mỗi lần bay có file `.BIN`.
+- T1.3: lực đẩy đo thấp hơn 1/cosθ vài % khi bay nhanh, vì lực cản thân của SITL tính theo cả trục Z thân và đỡ một phần trọng lượng. Ngưỡng đạt là 5% (doc ghi "dưới vài %").
 - Cửa sổ 3D Gazebo làm mô phỏng chậm. Lấy số liệu báo cáo thì chạy không cửa sổ.
 - Gazebo không mô phỏng pin: dòng, công suất bằng 0, pin luôn 100%.
 - `MOT_THST_HOVER` là giá trị ArduPilot tự học, thay đổi chậm; trong telemetry Tầng 3 nó có thể chưa phản ánh tải khi đang chở, nên cảnh báo ga treo của monitor_node chỉ mang tính tham khảo. Muốn biết ga treo có tải thì dùng T1.1 hoặc T2.1.

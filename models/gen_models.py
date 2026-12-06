@@ -25,10 +25,38 @@ I_HOVER_REF = 20.0       # A, treo day tai o 22,2 V
 V_REF = 22.2
 PROP_D = 0.381           # m, canh 15 inch
 
-# Luc can khi bay: hieu chinh de lang gio bay 4 m/s nghieng khoang 8,5 do
-# (ket qua T1.7 cua nhom). Drag ti le v^2: tan(goc) = 0,1494 * (v/4)^2
+# Luc can khi bay: hieu chinh de lang gio bay 4 m/s nghieng 8,5 do (ket qua T1.7 cua nhom).
+# SITL (SIM_Frame.cpp) cong hai thanh phan: luc can than areaCd*0,5*rho*v^2 va luc can dong luong canh
+# quat mdrag*v*sqrt(T*rho*A)*cos(nghieng). refAngle quy dinh tong luc can o refSpd; tinh nguoc ra refAngle
+# sao cho tong o 4 m/s dung bang m*g*tan(8,5 do).
 REF_SPD = 10.0
-REF_ANGLE = round(math.degrees(math.atan(math.tan(math.radians(8.5)) * (REF_SPD / 4.0) ** 2)), 1)
+MDRAG = 0.10
+RHO = 1.225
+G = 9.80665
+
+
+def ref_angle(mass, v_cal=4.0, goc_cal=8.5):
+    disc = 4 * math.pi * (PROP_D / 2) ** 2
+    T = mass * G
+    k_mom = MDRAG * math.sqrt(T * RHO * disc)          # N / (m/s), bo qua cos(nghieng) ~ 1
+    f_cal = T * math.tan(math.radians(goc_cal))
+    area_cd = (f_cal - k_mom * v_cal * math.cos(math.radians(goc_cal))) / (0.5 * RHO * v_cal ** 2)
+    # o refSpd, SITL tinh momentum voi goc refAngle: giai lap
+    a = 40.0
+    for _ in range(50):
+        f_ref = area_cd * 0.5 * RHO * REF_SPD ** 2 + k_mom * REF_SPD * math.cos(math.radians(a))
+        a = math.degrees(math.atan(f_ref / T))
+    return round(a, 1)
+
+
+REF_ANGLE = ref_angle(M_REF)
+
+# Momen quan tinh (kg.m^2): co dinh cho moi muc tai. Neu bo trong, SITL tu tinh ti le voi khoi luong
+# (0,25 m (d/2)^2), con luc day toi da khong doi, nen drone cang nhe bo dieu khien cang manh tay va
+# dao dong (do duoc o 2,9-3,65 kg: PWM nhay 1150-1725 us). Tai 1 kg treo duoi tam gan nhu khong them
+# quan tinh, nen dung chung gia tri SITL tu tinh cho 3,9 kg (gia dinh, chua do tren khung that).
+I_XX = round(M_REF * 0.25 * (0.65 / 2) ** 2, 4)
+MOMENT_INERTIA = [I_XX, I_XX, round(2 * I_XX, 4)]
 
 TAI_KG = [0.0, 0.25, 0.5, 0.75, 1.0]
 M_KHONG_TAI = 2.9
@@ -56,8 +84,9 @@ def model(mass):
         "spin_max": 0.95,
         "slew_max": 0,
         "disc_area": round(4 * math.pi * (PROP_D / 2) ** 2, 4),
-        "mdrag_coef": 0.10,
+        "mdrag_coef": MDRAG,
         "num_motors": 4,
+        "moment_inertia": MOMENT_INERTIA,
     }
 
 

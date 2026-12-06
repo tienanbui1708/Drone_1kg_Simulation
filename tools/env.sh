@@ -11,7 +11,11 @@ cd "$DRONE_ROOT" || exit 1
 
 SITL_BIN="$ARDUPILOT_HOME/build/sitl/bin/arducopter"
 HOME_LOC="10.7726003,106.6597995,5,0"
-DEFAULTS="$ARDUPILOT_HOME/Tools/autotest/default_params/copter.parm,$DRONE_ROOT/params/tarot650_base.param,$DRONE_ROOT/params/sitl_test.param"
+# SITL doc lai file tham so nhieu lan khi khoi dong; doc tu /mnt/c rat cham nen chep sang o Linux
+PARAM_DIR="$HOME/.drone_params"
+mkdir -p "$PARAM_DIR"
+cp "$DRONE_ROOT"/params/*.param "$ARDUPILOT_HOME/Tools/autotest/default_params/copter.parm" "$PARAM_DIR/" 2>/dev/null
+DEFAULTS="$PARAM_DIR/copter.parm,$PARAM_DIR/tarot650_base.param,$PARAM_DIR/sitl_test.param"
 
 cho_tat() {  # cho_tat <pattern>: TERM, doi 4 s, KILL, kiem tra
   pkill -f "$1" 2>/dev/null

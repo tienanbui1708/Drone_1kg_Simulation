@@ -13,3 +13,7 @@ SERVO5_FUNCTION  0
 SERVO5_MIN       1100
 SERVO5_MAX       1900
 SERVO5_TRIM      1100
+
+# GUIDED bay toi diem bang WPNav (bit 6) de toc do bi gioi han boi WPNAV_SPEED 4 m/s nhu AUTO.
+# ArduPilot 4.6+ mac dinh khong dung WPNav trong GUIDED: drone tang toc toi khi cham ANGLE_MAX (T1.7, ROS 2).
+GUID_OPTIONS     64

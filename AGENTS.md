@@ -24,7 +24,7 @@ Repository chứa code mô phỏng cho đồ án drone tải 1 kg (Tarot 650, MT
 - Mỗi bài một lệnh PowerShell từ thư mục dự án, ví dụ `.\tools\run_t11.ps1`; trong WSL: `bash tools/sitl_run.sh t11`. Script tự tìm đường dẫn dự án, không phụ thuộc `E:\Code\C++\Drone` như bản trong Google Doc.
 - Đối chiếu lý thuyết không cần SITL: `python3 -m sim.ly_thuyet`.
 - File `.sh`, `.py` giữ LF (`.gitattributes`), `.ps1` dùng CRLF.
-- Máy Windows hiện tại chưa cài WSL/ArduPilot: code mới được kiểm tra cú pháp và chạy thử phần phân tích tham số; chưa chạy bay thật trên SITL/Gazebo/ROS 2.
+- Máy Windows hiện tại đã cài WSL Ubuntu-24.04 (user `dell1`), ArduPilot `Copter-4.6.3` có DDS, Gazebo Harmonic, ROS 2 Jazzy. Script `.ps1` tự tìm bản Ubuntu (hoặc đặt `DRONE_WSL_DISTRO`).
 
 ## Commit và pull request
 
@@ -54,6 +54,7 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
+- 06/12/2026 (tối): cài WSL, SITL, Gazebo, ROS 2; chạy Tầng 1 trên Copter-4.6.3, sửa lỗi (đường dẫn model SITL, đọc tham số từ /mnt/c chậm, ghim ArduPilot 4.6.3 vì master đổi tên tham số, GUID_OPTIONS 64, quán tính cố định, hiệu chỉnh lực cản, gió SIM_WIND_T, T1.8 REQUEST_DATA_STREAM). Kết quả log trong `logs/`.
 - 06/12/2026: dựng repo mô phỏng theo tab "Mô phỏng bay Drone SITL ROS2 Gazebo" và "Hướng dẫn chạy thử từng bài": tham số, model SITL theo tải, world Gazebo, bài T1.1–T1.8, T2.1–T2.3, Tầng 3 ROS 2 (3 node), script PowerShell/WSL. Chưa chạy trên SITL thật (máy chưa có WSL).
 
 
@@ -66,6 +67,7 @@ Khi viết hoặc sửa các chương chưa chốt, lấy document và các số
 - Đọc lại AGENTS.md trước mỗi việc trong project.
 - Giữ văn phong học thuật trong báo cáo và chuyên nghiệp trong tài liệu hướng dẫn. Các quy tắc trả lời dưới đây chỉ áp dụng cho câu trả lời trong khung chat, không áp dụng cho nội dung báo cáo.
 - Sau khi sửa báo cáo, cập nhật bảng "Trạng thái báo cáo" ở trên.
+- Việc lớn ước tính mất trên 20 phút (cài môi trường, build, chạy chuỗi bài mô phỏng...): cứ khoảng 5 phút báo cáo tiến độ cho người dùng một lần (đang ở bước nào, xong bao nhiêu, có lỗi không, ước tính còn bao lâu).
 
 ### Quy tắc trả lời
 
