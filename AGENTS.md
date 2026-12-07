@@ -55,6 +55,8 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
+- 07/12/2026 (tối): sửa cách chấm T1.2: số lúc tăng tốc của tiến/lùi/ngang lấy trung bình trong pha tăng tốc góc (5–50% góc đích); cách cũ lấy đỉnh 1,5 s đầu nên đôi khi bắt nhầm xung hãm ngược dấu (2/4 lần SITL trượt). Chạy lại SITL và Gazebo: đạt. Đã ghi vào doc mục 2.2.
+
 - 07/12/2026 (chiều): đối chiếu nhóm tab "Mô phỏng bay Drone SITL ROS2 Gazebo" với repo và cập nhật doc (replaceAllText, 30 chỗ): đường dẫn tự tìm, bản Ubuntu, ghim 4.6.3, số chuẩn Gazebo mới (T2.1 1549/1473 µs, T2.3 +12 cm, kiểm chéo T1.2/T1.3/T1.7), WindEffects 0,72, tiêu chí T1.3 Gazebo, trạng thái FC qua `payload_node` (bỏ `ap_status_node`, trả 5762 cho mp_relay), `-Su_co`, bài Lua, kết quả 06–07/12. `THA_WP` mặc định 0.
 
 - 07/12/2026: viết Lua cho mục 7.2 đề cương (`scripts/tha_tai.lua` gộp bản thả tay RC7 cũ, `scripts/canh_bao.lua`), bài kiểm thử `.	ools

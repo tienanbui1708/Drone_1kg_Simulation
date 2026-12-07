@@ -158,6 +158,21 @@ def _giu_vel(sim, v, seconds, body=True):
         sim.sleep(0.2)
 
 
+def _pha_tang_toc(att, truc, tb):
+    """Khoang thoi gian goc nghieng doi tu 5% den 50% muc tieu sau khi bat dau dong tac (None neu khong thay)."""
+    truoc = L.col(L.window(att, tb - 3, tb), truc)
+    seg = L.window(att, tb - 0.5, tb + 3)
+    if not truoc or not seg:
+        return None
+    goc0 = sum(truoc) / len(truoc)
+    d = max((r[truc] - goc0 for r in seg), key=abs)
+    if abs(d) < 3:
+        return None
+    t5 = next(r["t"] for r in seg if (r[truc] - goc0) / d > 0.05)
+    t50 = next(r["t"] for r in seg if (r[truc] - goc0) / d > 0.5)
+    return (t5, max(t50, t5 + 0.1))
+
+
 def t12(out, args):
     marks = []
     with Sim(out, "T1.2", backend=args.backend, model=args.model or model_file(1.0), live=args.live,
@@ -172,8 +187,8 @@ def t12(out, args):
             marks.append((ten, tb, te))
         _giu_vel(sim, (0, 0, 0, None), 4)
         sim.land_wait()
-    d = L.load(sim.bin, ["RCOU"])
-    rcou = d["RCOU"]
+    d = L.load(sim.bin, ["RCOU", "ATT"])
+    rcou, att = d["RCOU"], d["ATT"]
     rows, ok_all = [], True
     fig, axs = plt.subplots(2, 4, figsize=(16, 7), sharey=True)
     for (ten, tb, te), (_, _, chinh, dau), ax in zip(marks, DONG_TAC, axs.flat):
@@ -183,6 +198,16 @@ def t12(out, args):
         mau = [hieu_so([r[f"C{i}"] for i in range(1, 5)]) for r in L.window(rcou, tb, tb + 1.5)]
         acc = {k: max((m[k] for m in mau), key=lambda x: abs(x - base[k])) if mau else base[k]
                for k, _ in HIEU_SO}
+        # Tien/lui/ngang: dinh trong 1,5 s dau co the la xung ham (dong co doi chieu de dung quay o goc dich),
+        # cung do lon voi xung khoi dong nen dau dinh lan lon. Lay trung binh trong pha tang toc goc
+        # (goc doi tu 5% den 50% muc tieu): luc do mo-men phai cung chieu chuyen dong.
+        truc = {"sau_truoc": "Pitch", "trai_phai": "Roll"}.get(chinh)
+        if truc:
+            pha = _pha_tang_toc(att, truc, tb)
+            if pha:
+                w = L.window(rcou, *pha)
+                if w:
+                    acc[chinh] = hieu_so(L.motor_pwm(w))[chinh]
         steady = hieu_so(L.motor_pwm(L.window(rcou, te - 3, te)))
         cells = []
         for k, _ in HIEU_SO:
@@ -208,8 +233,10 @@ def t12(out, args):
     fig.savefig(out / "T1.2_pwm_dong_tac.png", dpi=120)
     plt.close(fig)
     write_md(out / "ket_qua.md", "T1.2 PWM theo dong tac", [
-        "Moi o: hieu so PWM (us) so voi luc treo truoc dong tac, **luc tang toc (gia tri dinh trong 1,5 s dau) / luc bay deu "
-        "(3 s cuoi)**. O in dam la hieu so chinh; dat khi dau cua no dung (do lon khong can khop).",
+        "Moi o: hieu so PWM (us) so voi luc treo truoc dong tac, **luc tang toc / luc bay deu (3 s cuoi)**. "
+        "Luc tang toc: gia tri dinh trong 1,5 s dau; rieng hieu so chinh cua tien, lui, ngang lay trung binh trong pha "
+        "tang toc goc (goc nghieng doi tu 5% den 50% muc tieu), vi ngay sau do dong co doi chieu de ham quay. "
+        "O in dam la hieu so chinh; dat khi dau cua no dung (do lon khong can khop).",
         "Thu tu dong co ArduPilot Quad X: M1 truoc-phai (CCW), M2 sau-trai (CCW), M3 truoc-trai (CW), "
         "M4 sau-phai (CW).",
         md_table(["Dong tac"] + [h for _, h in HIEU_SO] + ["Danh gia"], rows),
