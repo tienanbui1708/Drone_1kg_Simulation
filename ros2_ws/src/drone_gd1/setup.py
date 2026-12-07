@@ -25,7 +25,6 @@ setup(
             "payload_node = drone_gd1.payload_node:main",
             "monitor_node = drone_gd1.monitor_node:main",
             "demo_node = drone_gd1.demo_node:main",
-            "ap_status_node = drone_gd1.ap_status_node:main",
         ],
     },
 )

@@ -14,7 +14,7 @@ local MODE_AUTO, MODE_RTL = 3, 6
 local CHU_KY_MS = 100
 
 assert(param:add_table(KEY, "THA_", 7), "THA_: khong tao duoc bang tham so")
-assert(param:add_param(KEY, 1, "WP", 4), "THA_WP")            -- so thu tu waypoint tha (0 = tat)
+assert(param:add_param(KEY, 1, "WP", 0), "THA_WP")            -- so thu tu waypoint tha (0 = tat, mac dinh)
 assert(param:add_param(KEY, 2, "SERVO", 5), "THA_SERVO")      -- kenh servo moc tha (SERVOn)
 assert(param:add_param(KEY, 3, "PWM", 1900), "THA_PWM")       -- PWM mo moc
 assert(param:add_param(KEY, 4, "CHO", 3), "THA_CHO")          -- giay cho sau khi tha roi moi RTL

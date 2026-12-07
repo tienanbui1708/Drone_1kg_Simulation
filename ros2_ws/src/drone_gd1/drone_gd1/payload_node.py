@@ -5,6 +5,8 @@
 - Gazebo (use_gazebo=true): thao khop DetachableJoint de khoi tai 1 kg roi that.
 - Phat /drone_gd1/payload_state (dang_giu | da_tha) va /drone_gd1/thst_hover
   (MOT_THST_HOVER doc qua cung ket noi MAVLink) cho monitor_node.
+- Phat /drone_gd1/ap_status [che do, armed] tu HEARTBEAT: ArduPilot 4.6.3 chua co topic /ap/status.
+  Dung chung ket noi 5763 vi SITL chi nhan mot ket noi moi cong, con 5762 de cho tram mp_relay (5780).
 """
 import os
 import subprocess
@@ -16,8 +18,10 @@ os.environ.setdefault("MAVLINK20", "1")
 import rclpy  # noqa: E402
 from pymavlink import mavutil  # noqa: E402
 from rclpy.node import Node  # noqa: E402
-from std_msgs.msg import Float32, String  # noqa: E402
+from std_msgs.msg import Float32, String, UInt8MultiArray  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
+
+from .ap import STATUS_DU_PHONG  # noqa: E402
 
 
 class PayloadNode(Node):
@@ -36,6 +40,7 @@ class PayloadNode(Node):
         self.ack = None
         self.pub_state = self.create_publisher(String, "/drone_gd1/payload_state", 10)
         self.pub_hover = self.create_publisher(Float32, "/drone_gd1/thst_hover", 10)
+        self.pub_status = self.create_publisher(UInt8MultiArray, STATUS_DU_PHONG, 10)
         self.create_service(Trigger, "/drone_gd1/drop", self._drop)
         self.create_timer(1.0, self._tick)
         threading.Thread(target=self._mav_loop, daemon=True).start()
@@ -54,7 +59,7 @@ class PayloadNode(Node):
                     time.sleep(2)
                     continue
             try:
-                msg = self.mav.recv_match(type=["COMMAND_ACK", "PARAM_VALUE"], blocking=True, timeout=0.5)
+                msg = self.mav.recv_match(type=["COMMAND_ACK", "PARAM_VALUE", "HEARTBEAT"], blocking=True, timeout=0.5)
             except Exception:  # noqa: BLE001
                 self.mav = None
                 continue
@@ -62,6 +67,10 @@ class PayloadNode(Node):
                 continue
             if msg.get_type() == "COMMAND_ACK" and msg.command == mavutil.mavlink.MAV_CMD_DO_SET_SERVO:
                 self.ack = msg.result
+            elif (msg.get_type() == "HEARTBEAT" and msg.get_srcComponent() == 1
+                  and msg.type != mavutil.mavlink.MAV_TYPE_GCS):
+                armed = 1 if msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED else 0
+                self.pub_status.publish(UInt8MultiArray(data=[msg.custom_mode & 0xFF, armed]))
             elif msg.get_type() == "PARAM_VALUE" and msg.param_id == "MOT_THST_HOVER":
                 self.pub_hover.publish(Float32(data=float(msg.param_value)))
 

@@ -38,6 +38,7 @@ def lua(out, args):
                 nap.append(False)
         kq.append(("Script nap tren FC (tha_tai, canh_bao)", " / ".join("co" if x else "khong" for x in nap),
                    "ca hai bao san sang", all(nap)))
+        sim.set_param("THA_WP", 4)   # mac dinh 0 (tat); mission lua_mission.waypoints tha o WP4
         tham_so = {p: sim.get_param(p) for p in ("THA_WP", "THA_CHO", "CBAO_GA_MAX", "CBAO_PIN_V")}
         print(f"  Tham so script: {tham_so}", flush=True)
 

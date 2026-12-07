@@ -26,7 +26,7 @@ sim/             mã Python chạy bài và phân tích log (.BIN)
   tang_lua.py      kiểm thử script Lua trên SITL    canh_quat.py   hiệu chỉnh cánh quạt Gazebo (UIUC)
   ly_thuyet.py     đối chiếu lý thuyết (không cần SITL)
   mp_relay.py      trạm chuyển tiếp Mission Planner, cổng 5780
-ros2_ws/src/drone_gd1/   package ROS 2: mission_node, payload_node, monitor_node, demo_node, ap_status_node
+ros2_ws/src/drone_gd1/   package ROS 2: mission_node, payload_node, monitor_node, demo_node
 tools/           lệnh PowerShell (Windows) và bash (WSL); tools/setup/ để cài môi trường
 docs/            T1.5_mission.waypoints, lua_mission.waypoints, canh_quat/ (dữ liệu UIUC), HuongDan_Bay_SITL_MissionPlanner.md
 logs/            kết quả từng lần chạy (không đưa vào git)
@@ -43,7 +43,7 @@ bash tools/setup/build_drone_gd1.sh     # package drone_gd1
 
 ArduPilot được ghim ở bản ổn định `Copter-4.6.3` (đổi bằng biến `AP_TAG`). Bản master đổi tên nhiều tham số (`WPNAV_SPEED` → `WP_SPD`, `RTL_ALT` → `RTL_ALT_M`, `SRn_*` → `MAVn_*`) và bỏ qua tên cũ mà không báo lỗi, nên `tarot650_base.param` mất tác dụng. Micro-XRCE-DDS-Gen ghim ở v4.5.1 cho khớp bản 4.6.3.
 
-Script PowerShell tự tìm thư mục dự án (không cần đường dẫn cố định) và gọi WSL bản `Ubuntu`; đổi bản khác bằng biến `DRONE_WSL_DISTRO`. Nếu PowerShell chặn script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+Script PowerShell tự tìm thư mục dự án (không cần đường dẫn cố định) và tự chọn bản Ubuntu đã cài trong WSL (`Ubuntu-24.04`, rồi `Ubuntu`); chỉ định bản khác bằng biến `DRONE_WSL_DISTRO`. Nếu PowerShell chặn script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## Chạy
 
@@ -78,7 +78,7 @@ Xem bài tự động trên Mission Planner: `.\tools\mp_relay.ps1` một lần 
 
 | Cổng | Dùng cho |
 |:---|:---|
-| 5760 / 5762 / 5763 | SITL bay tay, Gazebo, Tầng 3 (SERIAL0 / SERIAL1 / SERIAL2). Tầng 3: script giữ 5760, ap_status_node dùng 5762, payload_node dùng 5763 |
+| 5760 / 5762 / 5763 | SITL bay tay, Gazebo, Tầng 3 (SERIAL0 / SERIAL1 / SERIAL2). Tầng 3: script giữ 5760, trạm mp_relay dùng 5762, payload_node dùng 5763 |
 | 5770 / 5772 / 5773 | SITL riêng của bài Tầng 1. T1.8 đo trên 5773 |
 | 5780 | Trạm chuyển tiếp cho Mission Planner (tự đổi giữa 5762 và 5772) |
 | 9002 (UDP) | Gazebo ↔ SITL (JSON) |
@@ -106,7 +106,7 @@ Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuy
 - Cửa sổ 3D Gazebo làm mô phỏng chậm. Lấy số liệu báo cáo thì chạy không cửa sổ.
 - Gazebo không mô phỏng pin: dòng, công suất bằng 0, pin luôn 100%.
 - `MOT_THST_HOVER` là giá trị ArduPilot tự học, thay đổi chậm; trong telemetry Tầng 3 nó có thể chưa phản ánh tải khi đang chở, nên cảnh báo ga treo của monitor_node chỉ mang tính tham khảo. Muốn biết ga treo có tải thì dùng T1.1 hoặc T2.1.
-- Topic `/ap/status` (`ardupilot_msgs/Status`) chỉ có từ ArduPilot 4.7; bản 4.6.3 đang ghim chưa có. `ap_status_node` đọc HEARTBEAT qua MAVLink (chỉ đọc) và phát chế độ, trạng thái Arm lên `/drone_gd1/ap_status`; mọi lệnh bay vẫn đi qua ROS 2 (`/ap/mode_switch`, `/ap/arm_motors`, `/ap/experimental/takeoff`, `/ap/cmd_gps_pose`). Firmware có `/ap/status` thì các node dùng luôn topic đó.
+- Topic `/ap/status` (`ardupilot_msgs/Status`) chỉ có từ ArduPilot 4.7; bản 4.6.3 đang ghim chưa có. `payload_node` đọc HEARTBEAT trên kết nối MAVLink 5763 sẵn có (chỉ đọc) và phát chế độ, trạng thái Arm lên `/drone_gd1/ap_status`; mọi lệnh bay vẫn đi qua ROS 2 (`/ap/mode_switch`, `/ap/arm_motors`, `/ap/experimental/takeoff`, `/ap/cmd_gps_pose`). Firmware có `/ap/status` thì các node dùng luôn topic đó.
 - Ở bài failsafe Tầng 3, drone RTL trước khi tới D nên hai tiêu chí lúc thả hiện KHONG DAT là đúng kịch bản; bài đạt khi mission_node NHUONG_QUYEN và drone tự về H.
 - Tầng 3 dọn các node `drone_gd1`, Agent, SITL và Gazebo cũ trước mỗi lần chạy, tránh trường hợp node mồ côi của lần trước trả lời dịch vụ `/drone_gd1/drop`.
 
@@ -116,9 +116,9 @@ Mục 7.2 của đề cương: lập trình chạy trực tiếp trên Pixhawk, 
 
 | Script | Việc làm | Tham số (mặc định) |
 |:---|:---|:---|
-| `tha_tai.lua` | Đang AUTO, tới waypoint `THA_WP` (cách ≤ `THA_BAN_KINH`, lệch cao ≤ 0,5 m, đã dừng hạ) thì mở servo, chờ `THA_CHO` giây rồi chuyển RTL. Công tắc `THA_RC` > 1700 µs: thả tay | `THA_WP` 4, `THA_SERVO` 5, `THA_PWM` 1900, `THA_CHO` 3 s, `THA_BAN_KINH` 1,5 m, `THA_GIU_MS` 5000, `THA_RC` 7 |
+| `tha_tai.lua` | Đang AUTO, tới waypoint `THA_WP` (cách ≤ `THA_BAN_KINH`, lệch cao ≤ 0,5 m, đã dừng hạ) thì mở servo, chờ `THA_CHO` giây rồi chuyển RTL. Công tắc `THA_RC` > 1700 µs: thả tay | `THA_WP` 0 (tắt; đặt 4 cho `lua_mission.waypoints`), `THA_SERVO` 5, `THA_PWM` 1900, `THA_CHO` 3 s, `THA_BAN_KINH` 1,5 m, `THA_GIU_MS` 5000, `THA_RC` 7 |
 | `canh_bao.lua` | Cảnh báo lên Mission Planner khi `MOT_THST_HOVER` > `CBAO_GA_MAX`, hoặc đang bay với dòng ≥ `CBAO_PIN_A` mà áp < `CBAO_PIN_V`; nhắc lại mỗi `CBAO_LAP` giây | `CBAO_GA_MAX` 0,6, `CBAO_PIN_V` 21,6 V, `CBAO_PIN_A` 5 A, `CBAO_LAP` 30 s |
 
-- Mission dùng với `tha_tai.lua` không cần lệnh `DO_SET_SERVO`: xem `docs/lua_mission.waypoints` (ở D treo 20 s ở 4 m, script thả rồi RTL). Mission `T1.5_mission.waypoints` đã có `DO_SET_SERVO` thì đặt `THA_WP = 0` để không thả hai lần.
+- Mission dùng với `tha_tai.lua` không cần lệnh `DO_SET_SERVO`: xem `docs/lua_mission.waypoints` (ở D treo 20 s ở 4 m, script thả rồi RTL). `THA_WP` mặc định 0 (tắt) để script không tự thả hay RTL với mission khác; mission `T1.5_mission.waypoints` đã có `DO_SET_SERVO` thì giữ 0. `start_sitl.ps1` chép sẵn hai script vào SITL bay tay.
 - `CBAO_PIN_V = 21,6 V` (3,6 V/cell, 6S) là ngưỡng đề xuất để báo sớm trước failsafe `BATT_LOW_VOLT = 21,0 V`, chưa có số đo của nhóm; chỉnh lại sau khi đo áp có tải khi bay thật.
 - Kiểm thử: `.\tools\run_lua.ps1` nạp hai script vào SITL, thử cảnh báo ga treo (đặt tạm `MOT_THST_HOVER` 0,65), cảnh báo pin (nâng tạm `CBAO_PIN_V` lên trên áp hiện tại khi đang bay), bay `lua_mission.waypoints` và thả tay bằng RC7 sau khi hạ cánh.
