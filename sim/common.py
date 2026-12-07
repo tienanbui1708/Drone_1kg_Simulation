@@ -180,7 +180,7 @@ class Sim:
 
     def __init__(self, out_dir, name, backend="sitl", model="tarot650_3.9kg.json",
                  world=None, gui=False, extra_params=None, instance=None, live=False,
-                 dds=False, track=False):
+                 dds=False, track=False, scripts=None):
         self.out_dir = Path(out_dir)
         self.name = name
         self.backend = backend
@@ -190,6 +190,7 @@ class Sim:
         self.extra_params = dict(extra_params or {})
         self.live = live
         self.dds = dds
+        self.scripts = list(scripts or [])   # file .lua chep vao workdir/scripts (SCR_ENABLE = 1)
         if instance is None:
             instance = 1 if backend == "sitl" else 0
         self.instance = instance
@@ -237,6 +238,12 @@ class Sim:
             # SITL chi doc duoc duong dan tuong doi (tinh tu thu muc chay): chep model vao workdir
             shutil.copy(MODELS_DIR / self.model, workdir / self.model)
             model_arg = f"quad:{self.model}"
+        if self.scripts:
+            sdir = workdir / "scripts"
+            sdir.mkdir(exist_ok=True)
+            for f in self.scripts:
+                shutil.copy(f, sdir / Path(f).name)
+            self.extra_params.setdefault("SCR_ENABLE", 1)
         if self.dds:
             self.extra_params.setdefault("DDS_ENABLE", 1)
             self.extra_params.setdefault("DDS_UDP_PORT", 2019)

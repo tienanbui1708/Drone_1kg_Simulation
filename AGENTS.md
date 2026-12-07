@@ -9,8 +9,9 @@ Repository chứa code mô phỏng cho đồ án drone tải 1 kg (Tarot 650, MT
 - `params/`: `tarot650_base.param` (bộ tham số nhóm, giữ nguyên theo Google Doc), `sitl_test.param` (bổ sung cho bài tự động), `gz_tarot650.param` (riêng Gazebo).
 - `models/`: model SITL `tarot650_<m>kg.json` cho 5 mức tải; sinh lại bằng `models/gen_models.py`.
 - `gazebo/gen_world.py`: sinh world Gazebo (drone, tải tháo rời, điểm H, D).
-- `sim/`: Python chạy bài và phân tích log: `common.py`, `tang1.py` (T1.1–T1.8), `tang2.py` (T2.2, T2.3), `tang3.py` (ROS 2), `ly_thuyet.py`, `mp_relay.py`, `run.py` (điểm vào).
-- `ros2_ws/src/drone_gd1/`: package ROS 2 (mission_node, payload_node, monitor_node, demo_node).
+- `sim/`: Python chạy bài và phân tích log: `common.py`, `tang1.py` (T1.1–T1.8), `tang2.py` (T2.2, T2.3), `tang3.py` (ROS 2), `tang_lua.py` (kiểm thử Lua), `canh_quat.py` (hiệu chỉnh cánh Gazebo), `ly_thuyet.py`, `mp_relay.py`, `run.py` (điểm vào).
+- `scripts/`: Lua chạy trên FC: `tha_tai.lua` (tự thả ở waypoint rồi RTL, thả tay RC7), `canh_bao.lua` (ga treo, pin có tải).
+- `ros2_ws/src/drone_gd1/`: package ROS 2 (mission_node, payload_node, monitor_node, demo_node, ap_status_node).
 - `tools/`: lệnh PowerShell `run_*.ps1`, `start_*/stop_*.ps1` gọi script bash cùng tên trong WSL; `tools/setup/` cài môi trường.
 - `docs/`: `T1.5_mission.waypoints`, hướng dẫn bay tay. `logs/` chứa kết quả chạy, không commit.
 
@@ -54,6 +55,7 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
+- 07/12/2026: viết Lua cho mục 7.2 đề cương (`scripts/tha_tai.lua` gộp bản thả tay RC7 cũ, `scripts/canh_bao.lua`), bài kiểm thử `.	oolsun_lua.ps1` (mission `docs/lua_mission.waypoints` không có DO_SET_SERVO): script nạp được, cảnh báo ga treo và pin, tự thả cách D 0,03 m ở 3,99 m, tự RTL sau 3 s, thả tay RC7, mission 7/7. Ngưỡng `CBAO_PIN_V` 21,6 V là đề xuất, chờ số đo nhóm.
 - 06/12/2026 (gần nửa đêm): hiệu chỉnh cánh quạt Gazebo theo dữ liệu UIUC (APC 14×7, 16×8, quy đổi P/D sang 15×5,5; `sim/canh_quat.py`, `docs/canh_quat/`): LiftDrag `a0` 0,3 → 0,6, diện tích lá và `cda` bù lại. T1.3 Gazebo +1,3% / +4,4% / +9,8% (dự đoán cánh thật ≈0 / +2 / +9..15%); tiêu chí Gazebo: dưới 5% đến 20°, 30° lệch dương dưới 15% (người dùng duyệt). Chạy lại T1.2, T1.7, T2.1–T2.3, mission ROS 2 Gazebo: đều đạt. Đã xoá bản ArduPilot 4.7.3 build thừa trong WSL.
 - 06/12/2026 (khuya): chạy xong Tầng 2 và Tầng 3. Gazebo: WindEffects luôn bật (lực cản thân khi lặng gió), hệ số 0,72 khớp T1.7 Gazebo của nhóm (8,7°/10,3°/23,0°); T2.3 sửa cách đo độ nhích (+0,13 m). Tầng 3 giữ 4.6.3, thêm `ap_status_node` thay `/ap/status`; demo, mission SITL 7/7, mission Gazebo 6/6, failsafe rc và pin nhường quyền đạt.
 - 06/12/2026 (tối): cài WSL, SITL, Gazebo, ROS 2; chạy Tầng 1 trên Copter-4.6.3, sửa lỗi (đường dẫn model SITL, đọc tham số từ /mnt/c chậm, ghim ArduPilot 4.6.3 vì master đổi tên tham số, GUID_OPTIONS 64, quán tính cố định, hiệu chỉnh lực cản, gió SIM_WIND_T, T1.8 REQUEST_DATA_STREAM). Kết quả log trong `logs/`.

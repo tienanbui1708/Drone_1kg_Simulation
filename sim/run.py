@@ -17,13 +17,13 @@ import sys
 import traceback
 
 from .common import ROOT, KhongChay, new_run_dir
-from . import tang1, tang2, tang3
+from . import tang1, tang2, tang3, tang_lua
 
-TESTS = {**tang1.TESTS, **tang2.TESTS, **tang3.TESTS}
+TESTS = {**tang1.TESTS, **tang2.TESTS, **tang3.TESTS, **tang_lua.TESTS}
 GZ_ONLY = {"t22", "t23"}
 
 TEN_BAI = {"t11": "T1.1", "t12": "T1.2", "t13": "T1.3", "t14": "T1.4", "t15": "T1.5", "t16": "T1.6",
-           "t17": "T1.7", "t18": "T1.8", "t22": "T2.2", "t23": "T2.3"}
+           "t17": "T1.7", "t18": "T1.8", "t22": "T2.2", "t23": "T2.3", "lua": "Lua"}
 
 
 def _gen_world_module():
