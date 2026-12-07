@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArduPilot, Gazebo và ROS 2</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.5; color: #1f1f1e; background: #ffffff; max-width: 980px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 20pt; margin-bottom: 4px; }
+  h2 { font-size: 15pt; margin-top: 28px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; margin-top: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 14px 0; }
+  th, td { border: 1px solid #999; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #e8eef7; }
+  .diagram td { text-align: center; vertical-align: middle; }
+  .box-ap { background: #dbe8fb; font-weight: bold; }
+  .box-gz { background: #fde3d6; font-weight: bold; }
+  .box-ros { background: #d6f2e6; font-weight: bold; }
+  .box-gcs { background: #f2f2f2; font-weight: bold; }
+  .arrow { border: none; color: #555; font-weight: bold; }
+  .note { background: #fff8e1; border-left: 4px solid #f0b400; padding: 8px 12px; margin: 10px 0; }
+  .muted { color: #666; font-size: 10pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 10pt; background: #f2f2f2; padding: 0 3px; }
+</style>
+</head>
+<body>
+
+<h1>ArduPilot, Gazebo và ROS 2: ba tầng mô phỏng drone GĐ1</h1>
+<p class="muted">Người viết: An · cập nhật 07/12/2026 · Gửi Hưng, Hiển · Drone: Tarot 650, Pixhawk 6C Mini, tải 1 kg</p>
+
+<div class="note"><b>Cập nhật 07/12/2026:</b> mô phỏng chuyển sang repo <code>Drone_1kg_Simulation</code>, ghim ArduPilot <b>Copter-4.6.3</b> (bản master đổi tên tham số). Cánh quạt Gazebo hiệu chỉnh theo dữ liệu UIUC, gió Gazebo dùng WindEffects hệ số 0,72 (luôn bật). Trạng thái FC trên ROS 2 lấy từ HEARTBEAT qua <code>payload_node</code> (bản 4.6.3 không có <code>/ap/status</code>). Thêm script Lua trên FC (tự thả tải, cảnh báo). Mọi số liệu bên dưới đã cập nhật theo lần chạy 06–07/12.</div>
+
+<div class="note"><b>Bản 20/11:</b> Gazebo đã có gió (plugin WindEffects, hiệu chỉnh khớp Tầng 1). Đã chạy lại T1.2, T1.3, T1.4, T1.7 trên Gazebo để kiểm chéo. Đã làm bài <b>T2.2: tải lệch tâm</b> (dành cho mục 5.5 của Hưng). Ba node ROS 2 của đồ án (<code>monitor_node</code>, <code>mission_node</code>, <code>payload_node</code>) đã bay trọn mission chuẩn. Xem mục 5, 6 và 9.</div>
+
+<div class="note"><b>Tóm tắt.</b> <b>ArduPilot là bộ não</b> của drone. <b>Gazebo là thế giới vật lý giả lập</b> quanh bộ não đó. <b>ROS 2 là phần mềm của nhóm</b> chạy bên cạnh để ra lệnh và giám sát. 8 bài test Tầng 1 kiểm chứng bộ não và bộ tham số. Tầng 2 làm thế giới giả thật hơn. Tầng 3 là nơi viết phần mềm cốt lõi của đồ án.</div>
+
+<h2>1. Drone thật gồm những gì, và mô phỏng thay phần nào</h2>
+
+<p>Drone thật của nhóm có 4 phần:</p>
+
+<table class="diagram">
+  <tr>
+    <td class="box-gz">Thế giới thật<br><span style="font-weight:normal">trọng lực, gió, lực đẩy cánh, tải</span></td>
+    <td class="arrow">⇄</td>
+    <td class="box-ap">Pixhawk 6C chạy ArduPilot<br><span style="font-weight:normal">đọc cảm biến, tính toán, xuất PWM ra 4 motor</span></td>
+    <td class="arrow">⇄<br><span style="font-weight:normal">MAVLink qua radio</span></td>
+    <td class="box-gcs">Mission Planner trên laptop<br><span style="font-weight:normal">người theo dõi, ra lệnh</span></td>
+  </tr>
+  <tr>
+    <td class="arrow"></td><td class="arrow"></td>
+    <td class="arrow">⇅ dây UART</td>
+    <td class="arrow"></td><td class="arrow"></td>
+  </tr>
+  <tr>
+    <td class="arrow"></td><td class="arrow"></td>
+    <td class="box-ros">Máy tính đồng hành (ví dụ Raspberry Pi)<br><span style="font-weight:normal">chương trình của nhóm: nhiệm vụ, giám sát, thả tải</span></td>
+    <td class="arrow"></td><td class="arrow"></td>
+  </tr>
+</table>
+
+<p>Mỗi tầng mô phỏng thay hoặc thêm một phần:</p>
+
+<table>
+  <tr><th>Phần của drone thật</th><th>Tầng 1</th><th>Tầng 2</th><th>Tầng 3</th></tr>
+  <tr><td>Pixhawk + firmware</td><td><b>ArduPilot SITL</b>: đúng firmware thật, chạy trên máy tính</td><td>giữ nguyên</td><td>giữ nguyên</td></tr>
+  <tr><td>Thế giới vật lý</td><td>Bộ vật lý đơn giản có sẵn trong SITL</td><td><b>Gazebo</b></td><td>SITL hoặc Gazebo</td></tr>
+  <tr><td>Trạm mặt đất</td><td>Mission Planner (MAVLink)</td><td>giữ nguyên</td><td>giữ nguyên</td></tr>
+  <tr><td>Máy tính đồng hành</td><td>(chưa có)</td><td>(chưa có)</td><td><b>ROS 2</b></td></tr>
+</table>
+
+<p>Phần "bộ não" (ArduPilot với bộ tham số <code>tarot650_base.param</code>) <b>giống nhau ở cả 3 tầng và giống drone thật</b>. Vì vậy những gì đã kiểm chứng ở Tầng 1 vẫn còn giá trị ở các tầng sau.</p>
+
+<h2>2. Gazebo là gì</h2>
+
+<p><b>Gazebo là phần mềm mô phỏng vật lý 3D cho robot.</b> Nó tính lực, chuyển động, va chạm và cảm biến cho các vật thể trong một thế giới 3D. Gazebo <b>không điều khiển drone</b>; nó chỉ trả lời câu hỏi: "motor quay thế này thì drone bay ra sao?"</p>
+
+<p>Vòng lặp chạy 1000 lần mỗi giây:</p>
+
+<table class="diagram">
+  <tr>
+    <td class="box-ap">ArduPilot SITL</td>
+    <td class="arrow">→ PWM 4 motor →</td>
+    <td class="box-gz">Gazebo<br><span style="font-weight:normal">cánh quay ω → lực đẩy k·ω² → drone tăng tốc, nghiêng</span></td>
+  </tr>
+  <tr>
+    <td class="box-ap">ArduPilot tính lệnh tiếp theo</td>
+    <td class="arrow">← IMU, vị trí, vận tốc ←</td>
+    <td class="box-gz">Gazebo trả cảm biến</td>
+  </tr>
+</table>
+
+<h3>So sánh với bộ vật lý có sẵn của SITL (Tầng 1)</h3>
+
+<table>
+  <tr><th></th><th>SITL có sẵn (Tầng 1)</th><th>Gazebo (Tầng 2)</th></tr>
+  <tr><td>Drone là gì</td><td>Một khối có khối lượng và quán tính, mô tả bằng file JSON</td><td>Nhiều vật thể nối bằng khớp: thân, 4 cánh quay thật, khối tải 1 kg riêng</td></tr>
+  <tr><td>Lực đẩy</td><td>Công thức từ "điểm treo" (<code>hoverThrOut</code>)</td><td>Lá cánh quay, tính lực nâng theo tốc độ quay (T = k·ω²)</td></tr>
+  <tr><td>Va chạm, mặt đất</td><td>Rất đơn giản</td><td>Có thật: chân đế chạm đất, tải rơi xuống đất</td></tr>
+  <tr><td>Thay đổi khối lượng khi bay</td><td><b>Không làm được</b></td><td><b>Làm được</b>: tháo khớp, tải rơi (bài T2.3)</td></tr>
+  <tr><td>Hình ảnh</td><td>Chỉ có bản đồ 2D trên Mission Planner</td><td>Cửa sổ 3D, có thể gắn camera (cho bản đồ 3D ở GĐ2)</td></tr>
+  <tr><td>Pin (áp, dòng)</td><td><b>Có</b></td><td>Chưa có</td></tr>
+  <tr><td>Gió</td><td><b>Có</b> (<code>SIM_WIND_*</code>)</td><td><b>Có</b> (plugin WindEffects hệ số 0,72, luôn bật để có cả lực cản thân khi lặng gió; treo trong gió 5 m/s nghiêng 11°, giống Tầng 1)</td></tr>
+  <tr><td>Tải đặt lệch tâm</td><td>Không làm được</td><td><b>Làm được</b>: dời khối tải 1–2 cm (bài T2.2)</td></tr>
+  <tr><td>Tốc độ chạy</td><td>Nhanh, nhẹ</td><td>Nặng hơn</td></tr>
+</table>
+
+<p>Hai bộ vật lý bổ sung cho nhau, không cái nào thay hẳn cái nào.</p>
+
+<h2>3. ROS 2 là gì</h2>
+
+<p><b>ROS 2 không phải bộ mô phỏng.</b> Nó là <b>khung phần mềm cho robot</b>: một hệ thống để nhiều chương trình nhỏ (gọi là <i>node</i>) trao đổi dữ liệu với nhau theo hai kiểu:</p>
+<ul>
+  <li><b>Topic:</b> luồng dữ liệu phát liên tục. Ví dụ <code>/ap/battery</code> phát áp pin, <code>/ap/pose/filtered</code> phát vị trí khoảng 28 lần mỗi giây. Node nào cần thì đăng ký nghe.</li>
+  <li><b>Service:</b> lệnh có hỏi và trả lời. Ví dụ gọi <code>/ap/arm_motors</code> với <code>arm=true</code>, nhận về "thành công" hoặc "thất bại".</li>
+</ul>
+
+<p>ArduPilot có sẵn module <b>DDS</b>. DDS là chuẩn truyền dữ liệu mà ROS 2 dùng bên dưới; nhờ module này, ArduPilot tự xuất dữ liệu thành topic ROS 2 và nhận lệnh qua service, không cần chương trình chuyển đổi trung gian:</p>
+
+<table class="diagram">
+  <tr>
+    <td class="box-ap">ArduPilot</td>
+    <td class="arrow">→ DDS →</td>
+    <td class="box-ros">micro-ROS Agent</td>
+    <td class="arrow">→</td>
+    <td class="box-ros">ROS 2</td>
+    <td class="arrow">→</td>
+    <td class="box-ros">Node của nhóm (Python/C++)</td>
+  </tr>
+</table>
+
+<p><b>Vì sao đồ án cần ROS 2.</b> Mục tiêu cốt lõi của đồ án là bay tự động theo nhiệm vụ (điểm đầu, điểm cuối, độ cao, tốc độ, tải), điều khiển từ máy tính, và giám sát pin, độ cao, tốc độ. Đây là <b>phần mềm nhóm phải tự viết</b>. ROS 2 là nơi viết phần mềm đó, và <b>cùng một code</b> chạy được với SITL, với Gazebo, và với drone thật (Raspberry Pi nối Pixhawk qua dây UART).</p>
+
+<p><b>ROS 2 khác Mission Planner ở đâu?</b> Cả hai đều nói chuyện với ArduPilot, nhưng:</p>
+<ul>
+  <li>Mission Planner (MAVLink qua radio) dành cho <b>con người</b> theo dõi và bấm lệnh.</li>
+  <li>ROS 2 (DDS qua dây) dành cho <b>chương trình</b> tự động ra quyết định.</li>
+</ul>
+<p>Hai kênh chạy song song.</p>
+
+<h3>Topic và service ArduPilot xuất sang ROS 2 (đã kiểm tra trên SITL)</h3>
+
+<table>
+  <tr><th>Tên</th><th>Loại</th><th>Nội dung</th></tr>
+  <tr><td><code>/drone_gd1/ap_status</code></td><td>topic (của nhóm)</td><td>chế độ bay, armed. Bản 4.6.3 không có <code>/ap/status</code>, nên <code>payload_node</code> đọc HEARTBEAT MAVLink (cổng 5763) rồi phát lên topic này</td></tr>
+  <tr><td><code>/ap/battery</code></td><td>topic</td><td>áp, dòng, % pin</td></tr>
+  <tr><td><code>/ap/pose/filtered</code>, <code>/ap/twist/filtered</code></td><td>topic</td><td>vị trí và tư thế (khoảng 15–30 Hz tuỳ tốc độ mô phỏng), vận tốc</td></tr>
+  <tr><td><code>/ap/geopose/filtered</code>, <code>/ap/navsat</code></td><td>topic</td><td>lat/lon/độ cao, GPS</td></tr>
+  <tr><td><code>/ap/cmd_vel</code>, <code>/ap/cmd_gps_pose</code></td><td>topic (vào)</td><td>lệnh vận tốc, lệnh bay tới tọa độ</td></tr>
+  <tr><td><code>/ap/mode_switch</code></td><td>service</td><td>đổi chế độ (GUIDED = 4, LAND = 9, RTL = 6, AUTO = 3)</td></tr>
+  <tr><td><code>/ap/arm_motors</code>, <code>/ap/experimental/takeoff</code></td><td>service</td><td>arm hoặc disarm, cất cánh tới độ cao cho trước</td></tr>
+  <tr><td><code>/ap/prearm_check</code>, <code>/ap/get_parameters</code>, <code>/ap/set_parameters</code></td><td>service</td><td>kiểm tra sẵn sàng, đọc và ghi tham số</td></tr>
+</table>
+
+<h2>4. Ba tầng ghép lại</h2>
+
+<table class="diagram">
+  <tr>
+    <td class="box-gz" rowspan="3">Gazebo (Tầng 2)<br><span style="font-weight:normal">hoặc vật lý SITL (Tầng 1)</span></td>
+    <td class="arrow" rowspan="3">⇄<br>JSON / UDP 9002</td>
+    <td class="box-ap" rowspan="3">ArduPilot SITL<br><span style="font-weight:normal">firmware thật + <code>tarot650_base.param</code></span></td>
+    <td class="arrow">→ MAVLink TCP 5760 (bay tay)<br>hoặc 5762 → trạm 5780 (bài tự động) →</td>
+    <td class="box-gcs">Mission Planner<br><span style="font-weight:normal">con người quan sát</span></td>
+  </tr>
+  <tr>
+    <td class="arrow">→ DDS / UDP 2019 →</td>
+    <td class="box-ros">micro-ROS Agent → ROS 2 (Tầng 3)</td>
+  </tr>
+  <tr>
+    <td class="arrow"></td>
+    <td class="box-ros">monitor_node, mission_node, payload_node</td>
+  </tr>
+</table>
+
+<h2>5. 8 bài test Tầng 1 liên kết với Tầng 2 và 3 thế nào</h2>
+
+<p>Mỗi bài Tầng 1 kiểm tra một trong hai loại:</p>
+<ul>
+  <li><b>Logic firmware:</b> cách ArduPilot phản ứng. Kết quả giống nhau ở mọi tầng và trên drone thật.</li>
+  <li><b>Vật lý:</b> con số phụ thuộc model. Nên kiểm chéo bằng Gazebo, và cuối cùng là bay thật.</li>
+</ul>
+
+<table>
+  <tr><th>Bài</th><th>Tầng 1 chứng minh</th><th>Loại</th><th>Tầng 2 (Gazebo)</th><th>Tầng 3 (ROS 2)</th></tr>
+  <tr><td><b>T1.1</b> Treo</td><td>Ga treo 0,30, dòng 17,9 A, khớp lý thuyết</td><td>Vật lý</td><td><b>T2.1: khớp.</b> PWM treo 1549 µs (1 kg), 1473 µs (0 kg); ga treo 0,324 so với 0,30</td><td><code>monitor_node</code> theo dõi độ cao, pin, <code>MOT_THST_HOVER</code></td></tr>
+  <tr><td><b>T1.2</b> PWM theo động tác</td><td>Motor nào tăng hay giảm ở 8 động tác</td><td>Logic firmware</td><td><b>Chiều tăng/giảm giống hệt</b> ở cả 8 động tác. Độ lớn khác: khi bắt đầu xoay đầu, Tầng 1 chênh khoảng 185 µs, Gazebo 83–100 µs, nên <b>phải đo trên drone thật</b></td><td>Không trực tiếp. PWM motor không có trong topic <code>/ap/*</code>, chỉ có qua MAVLink</td></tr>
+  <tr><td><b>T1.3</b> Nghiêng 1/cosθ</td><td>Lực đẩy cần thêm khi nghiêng, sai lệch ≤ 1%</td><td>Vật lý</td><td>Lệch +1,3% (10°), +4,4% (20°), +9,8% (30°). Lực đẩy cần nhiều hơn 1/cosθ khi bay nhanh vì gió thổi dọc trục làm cánh giảm lực; cánh thật theo dữ liệu UIUC cũng vậy (dự đoán ≈ 0 / +2 / +9..15%)</td><td>–</td></tr>
+  <tr><td><b>T1.4</b> Tải 0–1 kg</td><td>Ga treo 0,224 → 0,299 theo tải</td><td>Vật lý</td><td><b>Khớp:</b> 0,237 → 0,324; PWM 1473 → 1549 µs, tăng khoảng 19 µs mỗi 0,25 kg. Gazebo còn <b>đổi được tải giữa chuyến bay</b> (T2.3) và <b>đặt tải lệch tâm</b> (T2.2)</td><td><code>monitor_node</code> cảnh báo ga treo &gt; 0,5 và &gt; 0,6; <code>mission_node</code> từ chối bay nếu tải quá nặng</td></tr>
+  <tr><td><b>T1.5</b> Mission chuẩn</td><td>H → D 250 m → thả → RTL: 3,7 phút, pin còn 81%</td><td>Cả hai</td><td><b>T2.3: tải rơi thật</b>, drone chỉ nảy khoảng 12 cm. Xác nhận số pin của T1.5 là trường hợp xấu nhất</td><td><b>Đã làm:</b> <code>mission_node</code> + <code>payload_node</code> bay đúng kịch bản này bằng ROS 2, <b>đạt 7/7 tiêu chí</b> ở cả SITL và Gazebo</td></tr>
+  <tr><td><b>T1.6</b> Failsafe</td><td>6 trường hợp phản ứng đúng; geofence là "tường ảo"</td><td>Logic firmware</td><td>Giống hệt, vì firmware xử lý</td><td><b>Đã thử:</b> mất RC giữa đường thì <code>monitor_node</code> cảnh báo ngay, <code>mission_node</code> nhường quyền, drone RTL về H an toàn</td></tr>
+  <tr><td><b>T1.7</b> Gió</td><td>Ngược gió 7 m/s chạm giới hạn nghiêng 30°, chỉ đạt 3,3 m/s</td><td>Vật lý</td><td><b>Treo và lặng gió khớp</b> (treo gió 5 m/s nghiêng 11,2° so với 11°; lặng gió bay 4 m/s nghiêng 8,6° so với 8,5°). <b>Ngược gió 7 m/s thì khác:</b> Gazebo vẫn đạt 4 m/s với nghiêng 22,9°. Kết quả Tầng 1 nên coi là trường hợp xấu nhất, cần bay thật</td><td>–</td></tr>
+  <tr><td><b>T1.8</b> MAVLink</td><td>Mission Planner dùng khoảng 43% băng thông radio 57600 baud (chạy lại trên 4.6.3: 46%)</td><td>Truyền thông</td><td>–</td><td>Lý do cho thiết kế: ROS 2 đi <b>đường dây riêng</b> (UART tới máy tính đồng hành), không chia radio với Mission Planner</td></tr>
+</table>
+
+<h3>Tóm lại</h3>
+<ul>
+  <li><b>Dùng được ngay cho drone thật</b> (hai bộ vật lý cho kết quả giống nhau): chiều tăng/giảm motor (T1.2), phản ứng failsafe (T1.6), ga treo theo tải (T1.4), quy luật 1/cosθ ở góc ≤ 20° (T1.3), khả năng giữ vị trí trong gió.</li>
+  <li><b>Phụ thuộc mô hình, cần bay thật để chốt</b> (hai bộ vật lý cho kết quả khác nhau): độ lớn chênh lệch PWM khi xoay đầu, lực cản ở tốc độ cao, góc nghiêng khi bay ngược gió mạnh.</li>
+  <li><b>Pin</b> (dòng, công suất, thời gian bay) hiện chỉ Tầng 1 làm được.</li>
+  <li><b>Kịch bản nhiệm vụ</b> (T1.5) đã chạy qua cả 3 tầng: Tầng 1 bằng MAVLink, Tầng 2 có tải rơi thật, Tầng 3 bằng code ROS 2 của nhóm.</li>
+</ul>
+
+<h3>Bài T2.2: tải lệch tâm (cho mục 5.5 của Hưng)</h3>
+
+<p>Dời khối tải 1 kg lệch khỏi tâm rồi bay treo 10 m. Lý thuyết: tải lệch d làm trọng tâm dịch Δ = 1 × d / 3,9 (lệch 2 cm thì Δ = 5,1 mm). Cân bằng mômen với cánh tay đòn mỗi trục a = 0,2298 m cho: lực đẩy cặp motor gần / cặp xa = (a + Δ) / (a − Δ).</p>
+
+<table>
+  <tr><th>Tải lệch</th><th>ΔPWM M1 / M2 / M3 / M4</th><th>Lực đẩy cặp gần / cặp xa: đo</th><th>Lý thuyết</th></tr>
+  <tr><td>1 cm ra trước</td><td>+3 / −3 / +3 / −3 µs</td><td>1,023</td><td>1,023</td></tr>
+  <tr><td>2 cm ra trước</td><td>+6 / −6 / +6 / −6 µs</td><td>1,046</td><td>1,046</td></tr>
+  <tr><td>2 cm sang phải</td><td>+6 / −6 / −6 / +6 µs</td><td>1,046</td><td>1,046</td></tr>
+  <tr><td>2 cm chéo trước-phải</td><td><b>+12</b> / <b>−12</b> / 0 / 0 µs</td><td>1,046 mỗi trục</td><td>1,046</td></tr>
+</table>
+<p class="muted">M1 trước-phải, M2 sau-trái, M3 trước-trái, M4 sau-phải.</p>
+
+<ul>
+  <li><b>Khớp lý thuyết đến 3 chữ số.</b> Motor phía bị lệch gánh thêm, motor phía đối diện gánh bớt, tổng lực đẩy không đổi.</li>
+  <li><b>Lệch chéo là trường hợp nặng nhất cho một motor:</b> cả hai thành phần lệch dồn lên motor ở góc đó.</li>
+  <li><b>Drone không nghiêng</b> (roll, pitch đều 0,00°), vì ArduPilot tự bù bằng thành phần tích phân của PID. Nhìn tư thế drone thì không biết tải đang lệch; chỉ thấy qua PWM từng motor.</li>
+  <li><b>Lệch 1–2 cm chấp nhận được:</b> motor nặng nhất chỉ thêm 2–5% lực đẩy, trong khi motor còn dư khoảng 30%.</li>
+  <li><b>Cách kiểm tra khi lắp tải thật:</b> bay treo 30 giây, xem log <code>RCOU.C1</code>–<code>C4</code>. Nếu một motor cao hơn motor ở góc đối diện quá khoảng 10 µs thì chỉnh lại vị trí tải hoặc pin.</li>
+</ul>
+
+<h2>6. Khi nào dùng tầng nào</h2>
+
+<table>
+  <tr><th>Câu hỏi cần trả lời</th><th>Dùng</th></tr>
+  <tr><td>Tham số đúng chưa? Failsafe phản ứng ra sao? Pin đủ không?</td><td><b>Tầng 1</b>: nhanh, có pin</td></tr>
+  <tr><td>Drone xử lý ra sao khi khối lượng đổi đột ngột, khi tải lệch tâm, khi va chạm? Muốn có hình 3D để demo, hoặc gắn camera?</td><td><b>Tầng 2</b></td></tr>
+  <tr><td>Gió ảnh hưởng thế nào? Một con số vật lý có đáng tin không?</td><td><b>Cả Tầng 1 và Tầng 2</b>: hai bộ vật lý khớp nhau thì tin được; lệch nhau thì phải bay thật</td></tr>
+  <tr><td>Viết và thử phần mềm nhiệm vụ, giám sát, thả tải của đồ án</td><td><b>Tầng 3</b>, chạy trên Tầng 1 hoặc Tầng 2</td></tr>
+</table>
+
+<h2>7. Từ mô phỏng sang drone thật</h2>
+
+<table>
+  <tr><th>Trong mô phỏng</th><th>Trên drone thật</th><th>Đổi gì</th></tr>
+  <tr><td>ArduPilot SITL</td><td>Pixhawk 6C</td><td>Nạp <b>cùng</b> <code>tarot650_base.param</code> (bỏ các dòng <code>SIM_*</code>)</td></tr>
+  <tr><td>Gazebo / vật lý SITL</td><td>Thế giới thật</td><td>–</td></tr>
+  <tr><td>micro-ROS Agent qua UDP 2019</td><td>Agent qua UART giữa Pixhawk và Raspberry Pi</td><td>Đặt một cổng serial của Pixhawk sang giao thức DDS</td></tr>
+  <tr><td>Node ROS 2 của nhóm</td><td><b>Giữ nguyên code</b></td><td>–</td></tr>
+  <tr><td>Thả tải bằng lệnh tháo khớp trong Gazebo</td><td>Servo trên SERVO5</td><td><code>payload_node</code> gọi lệnh servo thay vì lệnh Gazebo</td></tr>
+  <tr><td>Mission Planner TCP 5760</td><td>Mission Planner qua radio telemetry</td><td>Đổi cổng kết nối</td></tr>
+</table>
+
+<p>Đây là lý do làm theo 3 tầng: mỗi tầng giữ lại phần đã đúng của tầng trước. Khi lắp phần cứng, thứ thay đổi chỉ là vật lý (thật) và đường truyền.</p>
+
+<h2>8. Ba node ROS 2 của đồ án (đã chạy được)</h2>
+
+<table class="diagram">
+  <tr>
+    <td class="box-ap" rowspan="3">ArduPilot<br><span style="font-weight:normal">qua DDS</span></td>
+    <td class="arrow">→ trạng thái, pin, vị trí →</td>
+    <td class="box-ros">monitor_node<br><span style="font-weight:normal">giám sát, cảnh báo, ghi CSV</span></td>
+  </tr>
+  <tr>
+    <td class="arrow">⇄ lệnh bay (mode, arm, cất cánh, bay tới tọa độ) ⇄</td>
+    <td class="box-ros">mission_node<br><span style="font-weight:normal">máy trạng thái nhiệm vụ</span></td>
+  </tr>
+  <tr>
+    <td class="arrow"></td>
+    <td class="box-ros">payload_node<br><span style="font-weight:normal">service thả tải: servo SERVO5 hoặc tháo khớp Gazebo</span></td>
+  </tr>
+</table>
+
+<table>
+  <tr><th>Node</th><th>Làm gì</th></tr>
+  <tr><td><code>monitor_node</code></td><td>Theo dõi độ cao, khoảng cách tới H, tốc độ, pin, <code>MOT_THST_HOVER</code>, failsafe. Cảnh báo khi pin dưới 21,0 V / 20,4 V, khi sát trần hoặc biên geofence, khi ga treo &gt; 0,5 (dừng tăng tải) hoặc &gt; 0,6 (hạ cánh). Ghi CSV mỗi giây</td></tr>
+  <tr><td><code>mission_node</code></td><td>Chờ GPS → kiểm tra tải và geofence → GUIDED → arm → cất cánh 20 m → bay tới D ở 25 m, 4 m/s → hạ 4 m → gọi thả tải → chờ 3 s → lên 25 m → RTL. Nếu ArduPilot tự đổi chế độ (failsafe, hoặc phi công đổi trên Mission Planner) thì <b>nhường quyền</b>: ngừng ra lệnh, chỉ theo dõi</td></tr>
+  <tr><td><code>payload_node</code></td><td>Thả tải đúng 1 lần: lệnh servo SERVO5 = 1900 µs (cho drone thật), và/hoặc tháo khớp trong Gazebo (tải rơi thật trong mô phỏng)</td></tr>
+</table>
+
+<table>
+  <tr><th>Lần bay</th><th>Kết quả</th></tr>
+  <tr><td>Vật lý SITL</td><td><b>Đạt 7/7 tiêu chí</b> của T1.5 (07/12): 3,63 phút, pin còn 82%, thả ở 4,05 m, cách D 0,60 m, hạ cánh đúng H</td></tr>
+  <tr><td>Vật lý Gazebo</td><td><b>Đạt 6/6</b> (Gazebo không có pin, 06/12): 3,64 phút, thả ở 4,33 m, cách D 0,61 m; khối 1 kg rơi thật</td></tr>
+  <tr><td>Mất RC giữa đường (cách H 101 m)</td><td>ArduPilot RTL, <code>monitor_node</code> cảnh báo "FAILSAFE RADIO", <code>mission_node</code> nhường quyền, drone hạ cánh ở H. Đúng thiết kế</td></tr>
+</table>
+
+<p>Thông số nhiệm vụ (điểm D, độ cao, tốc độ, tải) nằm trong một file cấu hình <code>mission.yaml</code>, đổi được mà không cần sửa code. Trên drone thật, code giữ nguyên; chỉ đổi đường kết nối (UART thay cho UDP) và chế độ thả tải sang servo.</p>
+
+<h2>9. Việc còn lại (cập nhật 07/12/2026)</h2>
+<ul>
+  <li><b>Bay thật để chốt các con số phụ thuộc mô hình:</b> chênh lệch PWM khi xoay đầu (T1.2), lực cản và góc nghiêng khi bay ngược gió mạnh (T1.7).</li>
+  <li><b>Tầng 3:</b> thêm lệnh hướng mũi cho <code>mission_node</code> (trong gió Gazebo mũi drone bị trôi); cho <code>monitor_node</code> tự gọi LAND khi ga treo &gt; 0,6; làm dashboard web giám sát.</li>
+  <li><b>Tầng 2:</b> thêm mô hình pin cho Gazebo; thử tải lệch tâm khi làm các động tác và khi bay trong gió.</li>
+  <li><b>Lua trên FC:</b> <code>scripts/tha_tai.lua</code> (tự thả ở waypoint, tự RTL, thả tay RC7) và <code>scripts/canh_bao.lua</code> (ga treo, pin) đã chạy đạt trên SITL (<code>.\tools\run_lua.ps1</code>); ngưỡng <code>CBAO_PIN_V</code> 21,6 V là đề xuất, chờ số đo pin của nhóm.</li>
+</ul>
+
+<p class="muted">Code và lệnh chạy: repo <a href="https://github.com/tienanbui1708/Drone_1kg_Simulation">Drone_1kg_Simulation</a> (bảng bài và kết quả chuẩn trong <code>README.md</code>). Mỗi lần chạy tạo <code>logs/&lt;bài&gt;_runs/&lt;ngày_giờ&gt;/ket_qua.md</code> kèm hình và log .BIN. Cách chạy từng bài: tab con “Chạy script” trong Google Doc đồ án.</p>
+
+</body>
+</html>

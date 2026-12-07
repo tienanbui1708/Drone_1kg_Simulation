@@ -91,7 +91,7 @@ Chỉ chạy một bài một lúc. Khi bài đang chạy, đừng gọi `start_
 Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuyết vật lý để chọn linh kiện" và "Thông số nhiệm vụ bay"):
 
 - Lực đẩy tối đa một động cơ 3,29 kgf ở pin đầy (bảng thử X4112S KV400, cánh 15×5,5, 25 V). Ga treo lý thuyết `MOT_THST_HOVER = m / (4 × 3,29)`: 0,220 (2,9 kg) đến 0,296 (3,9 kg). Model SITL dùng đúng giá trị này cho `hoverThrOut`.
-- PWM treo dự đoán từ đường cong ga ArduPilot (`MOT_THST_EXPO = 0,7`, spin 0,15–0,95): 1527 µs ở 3,9 kg. Trên Gazebo, lực đẩy LiftDrag tỉ lệ bình phương tốc độ cánh, nên dự đoán là 1544 µs ở 3,9 kg và 1469 µs ở 2,9 kg. Chạy `python3 -m sim.ly_thuyet` để in bảng đối chiếu.
+- PWM treo dự đoán từ đường cong ga ArduPilot (`MOT_THST_EXPO = 0,7`, spin 0,15–0,95): 1527 µs ở 3,9 kg. Trên Gazebo, lực đẩy LiftDrag tỉ lệ bình phương tốc độ cánh, nên dự đoán là 1544 µs ở 3,9 kg và 1469 µs ở 2,9 kg. Chạy `.	ools\ly_thuyet.ps1` (hoặc `python3 -m sim.ly_thuyet` trong WSL) để in bảng đối chiếu. Đang bay tay trong Gazebo, thả tải bằng `.	ools\gz_detach.ps1`.
 - Công suất treo 445 W / 20 A ở 3,9 kg, tỉ lệ m^1,5 (285 W ở 2,9 kg), dùng cho `refCurrent` của từng model.
 - Lực cản (`refSpd`, `refAngle`) hiệu chỉnh theo kết quả T1.7 của nhóm (lặng gió bay 4 m/s nghiêng 8,5°), tính cả lực cản thân (∝ v²) và lực cản động lượng cánh quạt (`mdrag_coef`) như SITL mô phỏng: `refAngle = 36,2°`. Điện trở trong pin `refBatRes = 0,01 Ω` là giả định, chưa đo.
 - Mômen quán tính cố định `[0,103; 0,103; 0,206] kg·m²` cho mọi mức tải (giá trị SITL tự tính cho 3,9 kg; giả định, chưa đo). Để SITL tự tính theo khối lượng thì drone nhẹ bị dao động (PWM nhảy 1150–1725 µs), vì lực đẩy tối đa không đổi mà quán tính giảm; tải 1 kg treo dưới tâm gần như không thêm quán tính.
