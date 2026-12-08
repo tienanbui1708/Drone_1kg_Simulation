@@ -31,9 +31,40 @@ Repository chứa code mô phỏng cho đồ án drone tải 1 kg (Tarot 650, MT
 
 Lịch sử dùng thông điệp ngắn như `Khoi phuc template va viet bao cao GD1`; chưa có chuẩn Conventional Commits. Viết commit nêu rõ phần sửa. PR cần mô tả thay đổi, lệnh kiểm tra và kết quả; liên kết issue nếu có, kèm ảnh PDF khi sửa bố cục. Tránh đưa file biên dịch tạm vào commit.
 
-Repo GitHub: https://github.com/tienanbui1708/Drone_1kg_Simulation.git. Thư mục này push lên main. Bắt buộc khi commit và push:
+Dự án push lên **hai repo GitHub**:
+
+| Remote | Repo | Nhánh local → nhánh repo | Nội dung |
+|:---|:---|:---|:---|
+| `origin` | https://github.com/tienanbui1708/Drone_1kg_Simulation.git (public) | `main` → `main` | Code, không có thư mục `claude_cli/` (đã nằm trong `.gitignore`) |
+| `private` | https://github.com/tienanbui1708/Drone1kgSimulation_Private.git (private) | `private` → `main` | Như `main`, thêm `claude_cli/`: bản chép lịch sử trò chuyện Claude Code (`~/.claude/projects/C--Users-dell1-Downloads-An-DroneSimulation/`: file `.jsonl`, `memory/`, subagent, tool-results) |
+
+Mỗi lần cập nhật, làm theo thứ tự (Git Bash hoặc PowerShell, tại thư mục dự án):
+
+```bash
+# 1. Repo public
+git status                                  # xem file nào đã đổi
+git add <file...>                           # chọn file đưa vào commit
+git commit -m "Mo ta ngan khong dau"
+git push origin main
+
+# 2. Repo private = main + lich su tro chuyen
+git checkout private                        # sang nhanh private
+git merge main --no-edit                    # lay cac commit moi cua main
+cp -r ~/.claude/projects/C--Users-dell1-Downloads-An-DroneSimulation/. claude_cli/   # chep lich su moi nhat
+git add -f claude_cli                       # -f vi claude_cli nam trong .gitignore
+git commit -m "Cap nhat lich su tro chuyen"
+git push private private:main               # nhanh local private -> nhanh main cua repo private
+git checkout main                           # quay ve main (claude_cli tu bien khoi thu muc, ban goc van o ~/.claude)
+```
+
+Trước khi chép, quét `claude_cli/` tìm token hoặc khoá bí mật (`gh[pousr]_...`, `sk-...`, `-----BEGIN ... PRIVATE KEY`); thấy thì dừng lại và báo người dùng.
+
+**Sau mỗi lần commit và push, câu trả lời trong khung chat phải có mục "Log GitHub"**: liệt kê đúng các lệnh git đã chạy theo thứ tự, mỗi lệnh kèm một dòng giải thích ngắn và kết quả chính (mã commit, nhánh, repo đã nhận). Mục đích là để người dùng theo dõi, học lệnh git và tự push được sau này.
+
+Bắt buộc khi commit và push:
 
 - **Không được có dòng `Co-Authored-By` hoặc bất kỳ tên đồng tác giả Claude nào** trong commit message. Tác giả commit là người dùng.
+- **Không bao giờ push nhánh `private` hay thư mục `claude_cli/` lên `origin`** (repo public).
 - **Trước khi push, kiểm tra trạng thái đăng nhập thực tế** (ví dụ `gh auth status`, `git config user.name`, `git config user.email`). Tài khoản phải là `tienanbui1708` hoặc đúng người đang làm việc; nếu khác thì dừng lại và hỏi người dùng, không push.
 
 
@@ -55,13 +86,13 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
+- 09/12/2026: thêm repo private (`private`, nhánh `private` có `claude_cli/` chứa lịch sử trò chuyện), quy tắc mục "Log GitHub" sau mỗi lần push.
 - 07/12/2026 (khuya): viết lại tab con "Chạy script" của doc (chỉ lệnh, 10 mục, 5 bảng: gõ lệnh ở đâu, Tầng 1/2/3, lỗi hay gặp); bản cũ 23/11 còn bên dưới dòng đánh dấu, chờ nhóm đồng ý xoá. Sửa tab cha và hai tab "Giải thích phần log" (đường dẫn, /ap/status trên 4.6.3, node mồ côi đã sửa). Cập nhật `docs/GiaiThich_ArduPilot_Gazebo_ROS2.html` (số liệu 06–07/12) và `docs/TongHop_SITL_GoogleDocs.html` (khung cập nhật: 4.6.3, cổng 5780, sim/*.py; giữ số đo nhóm). Thêm `tools/ly_thuyet.ps1`, `tools/gz_detach.ps1`.
 - 07/12/2026 (tối): sửa cách chấm T1.2: số lúc tăng tốc của tiến/lùi/ngang lấy trung bình trong pha tăng tốc góc (5–50% góc đích); cách cũ lấy đỉnh 1,5 s đầu nên đôi khi bắt nhầm xung hãm ngược dấu (2/4 lần SITL trượt). Chạy lại SITL và Gazebo: đạt. Đã ghi vào doc mục 2.2.
 
 - 07/12/2026 (chiều): đối chiếu nhóm tab "Mô phỏng bay Drone SITL ROS2 Gazebo" với repo và cập nhật doc (replaceAllText, 30 chỗ): đường dẫn tự tìm, bản Ubuntu, ghim 4.6.3, số chuẩn Gazebo mới (T2.1 1549/1473 µs, T2.3 +12 cm, kiểm chéo T1.2/T1.3/T1.7), WindEffects 0,72, tiêu chí T1.3 Gazebo, trạng thái FC qua `payload_node` (bỏ `ap_status_node`, trả 5762 cho mp_relay), `-Su_co`, bài Lua, kết quả 06–07/12. `THA_WP` mặc định 0.
 
-- 07/12/2026: viết Lua cho mục 7.2 đề cương (`scripts/tha_tai.lua` gộp bản thả tay RC7 cũ, `scripts/canh_bao.lua`), bài kiểm thử `.	ools
-un_lua.ps1` (mission `docs/lua_mission.waypoints` không có DO_SET_SERVO): script nạp được, cảnh báo ga treo và pin, tự thả cách D 0,03 m ở 3,99 m, tự RTL sau 3 s, thả tay RC7, mission 7/7. Ngưỡng `CBAO_PIN_V` 21,6 V là đề xuất, chờ số đo nhóm.
+- 07/12/2026: viết Lua cho mục 7.2 đề cương (`scripts/tha_tai.lua` gộp bản thả tay RC7 cũ, `scripts/canh_bao.lua`), bài kiểm thử `.\tools\run_lua.ps1` (mission `docs/lua_mission.waypoints` không có DO_SET_SERVO): script nạp được, cảnh báo ga treo và pin, tự thả cách D 0,03 m ở 3,99 m, tự RTL sau 3 s, thả tay RC7, mission 7/7. Ngưỡng `CBAO_PIN_V` 21,6 V là đề xuất, chờ số đo nhóm.
 - 06/12/2026 (gần nửa đêm): hiệu chỉnh cánh quạt Gazebo theo dữ liệu UIUC (APC 14×7, 16×8, quy đổi P/D sang 15×5,5; `sim/canh_quat.py`, `docs/canh_quat/`): LiftDrag `a0` 0,3 → 0,6, diện tích lá và `cda` bù lại. T1.3 Gazebo +1,3% / +4,4% / +9,8% (dự đoán cánh thật ≈0 / +2 / +9..15%); tiêu chí Gazebo: dưới 5% đến 20°, 30° lệch dương dưới 15% (người dùng duyệt). Chạy lại T1.2, T1.7, T2.1–T2.3, mission ROS 2 Gazebo: đều đạt. Đã xoá bản ArduPilot 4.7.3 build thừa trong WSL.
 - 06/12/2026 (khuya): chạy xong Tầng 2 và Tầng 3. Gazebo: WindEffects luôn bật (lực cản thân khi lặng gió), hệ số 0,72 khớp T1.7 Gazebo của nhóm (8,7°/10,3°/23,0°); T2.3 sửa cách đo độ nhích (+0,13 m). Tầng 3 giữ 4.6.3, trạng thái FC thay `/ap/status` lấy từ HEARTBEAT (nay do `payload_node` phát, cổng 5763, để trống 5762 cho mp_relay); demo, mission SITL 7/7, mission Gazebo 6/6, failsafe rc và pin nhường quyền đạt.
 - 06/12/2026 (tối): cài WSL, SITL, Gazebo, ROS 2; chạy Tầng 1 trên Copter-4.6.3, sửa lỗi (đường dẫn model SITL, đọc tham số từ /mnt/c chậm, ghim ArduPilot 4.6.3 vì master đổi tên tham số, GUID_OPTIONS 64, quán tính cố định, hiệu chỉnh lực cản, gió SIM_WIND_T, T1.8 REQUEST_DATA_STREAM). Kết quả log trong `logs/`.

@@ -15,3 +15,5 @@ ros2_ws/install/
 ros2_ws/log/
 # Claude Code local
 .claude/settings.local.json
+# Lich su tro chuyen Claude Code: chi dua len repo private (nhanh private)
+claude_cli/
