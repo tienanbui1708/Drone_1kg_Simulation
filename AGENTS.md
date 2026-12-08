@@ -29,7 +29,7 @@ Repository chứa code mô phỏng cho đồ án drone tải 1 kg (Tarot 650, MT
 
 ## Commit và pull request
 
-Lịch sử dùng thông điệp ngắn như `Khoi phuc template va viet bao cao GD1`; chưa có chuẩn Conventional Commits. Viết commit nêu rõ phần sửa. PR cần mô tả thay đổi, lệnh kiểm tra và kết quả; liên kết issue nếu có, kèm ảnh PDF khi sửa bố cục. Tránh đưa file biên dịch tạm vào commit.
+**Commit message viết bằng tiếng Anh** (từ 09/12/2026): ngắn, thể mệnh lệnh, nêu rõ phần sửa, ví dụ `Add Lua payload release test`, `Fix T1.2 scoring during angular acceleration`. Các commit trước 09/12 viết tiếng Việt không dấu, giữ nguyên, không sửa lịch sử đã push. Chưa dùng chuẩn Conventional Commits. PR cần mô tả thay đổi, lệnh kiểm tra và kết quả; liên kết issue nếu có, kèm ảnh PDF khi sửa bố cục. Tránh đưa file biên dịch tạm vào commit.
 
 Dự án push lên **hai repo GitHub**:
 
@@ -44,7 +44,7 @@ Mỗi lần cập nhật, làm theo thứ tự (Git Bash hoặc PowerShell, tạ
 # 1. Repo public
 git status                                  # xem file nào đã đổi
 git add <file...>                           # chọn file đưa vào commit
-git commit -m "Mo ta ngan khong dau"
+git commit -m "Short English summary"
 git push origin main
 
 # 2. Repo private = main + lich su tro chuyen
@@ -52,7 +52,7 @@ git checkout private                        # sang nhanh private
 git merge main --no-edit                    # lay cac commit moi cua main
 cp -r ~/.claude/projects/C--Users-dell1-Downloads-An-DroneSimulation/. claude_cli/   # chep lich su moi nhat
 git add -f claude_cli                       # -f vi claude_cli nam trong .gitignore
-git commit -m "Cap nhat lich su tro chuyen"
+git commit -m "Update chat history"
 git push private private:main               # nhanh local private -> nhanh main cua repo private
 git checkout main                           # quay ve main (claude_cli tu bien khoi thu muc, ban goc van o ~/.claude)
 ```
@@ -86,7 +86,7 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
-- 09/12/2026: thêm repo private (`private`, nhánh `private` có `claude_cli/` chứa lịch sử trò chuyện), quy tắc mục "Log GitHub" sau mỗi lần push.
+- 09/12/2026: thêm repo private (`private`, nhánh `private` có `claude_cli/` chứa lịch sử trò chuyện), quy tắc mục "Log GitHub" sau mỗi lần push; commit message chuyển sang tiếng Anh.
 - 07/12/2026 (khuya): viết lại tab con "Chạy script" của doc (chỉ lệnh, 10 mục, 5 bảng: gõ lệnh ở đâu, Tầng 1/2/3, lỗi hay gặp); bản cũ 23/11 còn bên dưới dòng đánh dấu, chờ nhóm đồng ý xoá. Sửa tab cha và hai tab "Giải thích phần log" (đường dẫn, /ap/status trên 4.6.3, node mồ côi đã sửa). Cập nhật `docs/GiaiThich_ArduPilot_Gazebo_ROS2.html` (số liệu 06–07/12) và `docs/TongHop_SITL_GoogleDocs.html` (khung cập nhật: 4.6.3, cổng 5780, sim/*.py; giữ số đo nhóm). Thêm `tools/ly_thuyet.ps1`, `tools/gz_detach.ps1`.
 - 07/12/2026 (tối): sửa cách chấm T1.2: số lúc tăng tốc của tiến/lùi/ngang lấy trung bình trong pha tăng tốc góc (5–50% góc đích); cách cũ lấy đỉnh 1,5 s đầu nên đôi khi bắt nhầm xung hãm ngược dấu (2/4 lần SITL trượt). Chạy lại SITL và Gazebo: đạt. Đã ghi vào doc mục 2.2.
 
