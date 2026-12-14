@@ -1,6 +1,6 @@
 # Mô phỏng drone Tarot 650 tải 1 kg (GĐ1)
 
-Mã mô phỏng cho đồ án Drone HK261: quadcopter Tarot Iron Man 650, 4 × SunnySky X4112S KV400, cánh 15×5,5, pin 6S 6000 mAh, Pixhawk 6C Mini chạy ArduCopter, MTOW thiết kế 3,9 kg (tải tối đa 1 kg).
+Code mô phỏng cho đồ án Drone HK261: quadcopter Tarot Iron Man 650, 4 × SunnySky X4112S KV400, cánh 15×5,5, pin 6S 6000 mAh, Pixhawk 6C Mini chạy ArduCopter, MTOW thiết kế 3,9 kg (tải tối đa 1 kg).
 
 Mô phỏng có ba tầng, mỗi tầng kiểm chứng một phần của hệ thống:
 
