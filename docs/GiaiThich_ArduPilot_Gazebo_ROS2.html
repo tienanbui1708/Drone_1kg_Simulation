@@ -28,7 +28,7 @@
 <h1>ArduPilot, Gazebo và ROS 2: ba tầng mô phỏng drone GĐ1</h1>
 <p class="muted">Người viết: An · cập nhật 07/12/2026 · Gửi Hưng, Hiển · Drone: Tarot 650, Pixhawk 6C Mini, tải 1 kg</p>
 
-<div class="note"><b>Cập nhật 07/12/2026:</b> mô phỏng chuyển sang repo <code>Drone_1kg_Simulation</code>, ghim ArduPilot <b>Copter-4.6.3</b> (bản master đổi tên tham số). Cánh quạt Gazebo hiệu chỉnh theo dữ liệu UIUC, gió Gazebo dùng WindEffects hệ số 0,72 (luôn bật). Trạng thái FC trên ROS 2 lấy từ HEARTBEAT qua <code>payload_node</code> (bản 4.6.3 không có <code>/ap/status</code>). Thêm script Lua trên FC (tự thả tải, cảnh báo). Mọi số liệu bên dưới đã cập nhật theo lần chạy 06–07/12.</div>
+<div class="note"><b>Cập nhật 07/12/2026:</b> mô phỏng chuyển sang repo <code>Drone_1kg_Simulation</code>, ghim ArduPilot <b>Copter-4.6.3</b> (bản master đổi tên tham số). <b>Từ 16/12/2026 nâng lên Copter-4.7.2</b> (tên tham số mới <code>WP_SPD</code>, <code>RTL_ALT_M</code>; có sẵn <code>/ap/status</code>); số liệu bên dưới đo trên 4.6.3, chờ chạy lại. Cánh quạt Gazebo hiệu chỉnh theo dữ liệu UIUC, gió Gazebo dùng WindEffects hệ số 0,72 (luôn bật). Trạng thái FC trên ROS 2 lấy từ HEARTBEAT qua <code>payload_node</code> (bản 4.6.3 không có <code>/ap/status</code>). Thêm script Lua trên FC (tự thả tải, cảnh báo). Mọi số liệu bên dưới đã cập nhật theo lần chạy 06–07/12.</div>
 
 <div class="note"><b>Bản 20/11:</b> Gazebo đã có gió (plugin WindEffects, hiệu chỉnh khớp Tầng 1). Đã chạy lại T1.2, T1.3, T1.4, T1.7 trên Gazebo để kiểm chéo. Đã làm bài <b>T2.2: tải lệch tâm</b> (dành cho mục 5.5 của Hưng). Ba node ROS 2 của đồ án (<code>monitor_node</code>, <code>mission_node</code>, <code>payload_node</code>) đã bay trọn mission chuẩn. Xem mục 5, 6 và 9.</div>
 
@@ -141,7 +141,7 @@
 
 <table>
   <tr><th>Tên</th><th>Loại</th><th>Nội dung</th></tr>
-  <tr><td><code>/drone_gd1/ap_status</code></td><td>topic (của nhóm)</td><td>chế độ bay, armed. Bản 4.6.3 không có <code>/ap/status</code>, nên <code>payload_node</code> đọc HEARTBEAT MAVLink (cổng 5763) rồi phát lên topic này</td></tr>
+  <tr><td><code>/drone_gd1/ap_status</code></td><td>topic (của nhóm)</td><td>chế độ bay, armed. Bản 4.6.3 không có <code>/ap/status</code> (4.7.2 có), nên <code>payload_node</code> đọc HEARTBEAT MAVLink (cổng 5763) rồi phát lên topic này</td></tr>
   <tr><td><code>/ap/battery</code></td><td>topic</td><td>áp, dòng, % pin</td></tr>
   <tr><td><code>/ap/pose/filtered</code>, <code>/ap/twist/filtered</code></td><td>topic</td><td>vị trí và tư thế (khoảng 15–30 Hz tuỳ tốc độ mô phỏng), vận tốc</td></tr>
   <tr><td><code>/ap/geopose/filtered</code>, <code>/ap/navsat</code></td><td>topic</td><td>lat/lon/độ cao, GPS</td></tr>

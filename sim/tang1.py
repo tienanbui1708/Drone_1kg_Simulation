@@ -731,7 +731,7 @@ def t17(out, args):
     plt.close(fig)
     write_md(out / "ket_qua.md", f"T1.7 Gio ({args.backend})", [
         "Gio thoi tu huong Bac; bat sau khi cat canh, tat truoc khi ha canh. "
-        "Bay nguoc gio = bay tu H len 100 m ve Bac (WPNAV_SPEED 4 m/s); do o doan 20-80 m.",
+        "Bay nguoc gio = bay tu H len 100 m ve Bac (WP_SPD 4 m/s); do o doan 20-80 m.",
         md_table(["Truong hop", "Nghieng khi treo (do)", "Dao dong vi tri khi treo (m)",
                   "Toc do nguoc gio (m/s)", "Nghieng khi bay nguoc gio (do)"], rows),
         "Ket qua chuan cua nhom (Tang 1): lang gio bay 4 m/s nghieng 8,5 do; treo gio 5 m/s nghieng ~11 do; "
@@ -760,7 +760,7 @@ def t18(out, args):
         bay_len(sim, 10)
         port = sim.port0 + 3  # SERIAL2
         link = mavutil.mavlink_connection(f"tcp:127.0.0.1:{port}", source_system=254)
-        # ArduPilot 4.7+ doi SRn_* thanh MAV(n+1)_* (SR2_RAW_SENS -> MAV3_RAW_SENS)
+        # ArduPilot 4.7+ (ban ghim 4.7.2) doi SRn_* thanh MAV(n+1)_* (SR2_RAW_SENS -> MAV3_RAW_SENS); SR2_ cho ban 4.6
         try:
             sim.get_param("SR2_RAW_SENS", timeout=3)
             tien_to = "SR2_"

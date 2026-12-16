@@ -35,13 +35,23 @@ logs/            kết quả từng lần chạy (không đưa vào git)
 ## Cài đặt (một lần, trong WSL Ubuntu 24.04)
 
 ```bash
-bash tools/setup/install_sitl.sh        # Tầng 1: ArduPilot SITL (Copter-4.6.3) + ~/venv-ardupilot (pymavlink, matplotlib)
+bash tools/setup/install_sitl.sh        # Tầng 1: ArduPilot SITL (Copter-4.7.2) + ~/venv-ardupilot (pymavlink, matplotlib)
 bash tools/setup/install_gazebo.sh      # Tầng 2: Gazebo Harmonic + ardupilot_gazebo
 bash tools/setup/install_ros2.sh        # Tầng 3: ROS 2 Jazzy, micro-ROS Agent, SITL build lại với DDS
 bash tools/setup/build_drone_gd1.sh     # package drone_gd1
 ```
 
-ArduPilot được ghim ở bản ổn định `Copter-4.6.3` (đổi bằng biến `AP_TAG`). Bản master đổi tên nhiều tham số (`WPNAV_SPEED` → `WP_SPD`, `RTL_ALT` → `RTL_ALT_M`, `SRn_*` → `MAVn_*`) và bỏ qua tên cũ mà không báo lỗi, nên `tarot650_base.param` mất tác dụng. Micro-XRCE-DDS-Gen ghim ở v4.5.1 cho khớp bản 4.6.3.
+ArduPilot được ghim ở bản ổn định **`Copter-4.7.2`** (commit `fb773567`, đổi bằng biến `AP_TAG`). Từ 4.7 nhiều tham số đổi tên và đổi đơn vị sang m, m/s (`WPNAV_SPEED` 400 cm/s → `WP_SPD` 4 m/s, `RTL_ALT` 2500 cm → `RTL_ALT_M` 25 m, `SRn_*` → `MAV(n+1)_*`), và tên cũ bị bỏ qua mà không báo lỗi; `params/*.param` đã dùng tên mới. Micro-XRCE-DDS-Gen ghim ở v4.7.1 cho khớp bản 4.7.2 (bản 4.6 cần v4.5.1: đặt `DDSGEN_TAG=v4.5.1`).
+
+Máy đã cài bản 4.6.3 thì nâng cấp bằng các lệnh sau (trong Ubuntu, tại thư mục dự án; khoảng 30–40 phút):
+
+```bash
+bash tools/setup/install_sitl.sh      # checkout Copter-4.7.2, build lại SITL
+bash tools/setup/install_ros2.sh      # DDS-Gen v4.7.1, ardupilot_msgs, build lại SITL có DDS
+bash tools/setup/build_drone_gd1.sh   # build lại package drone_gd1
+```
+
+Số chuẩn trong các bảng dưới đây đo trên 4.6.3 (06–07/12/2026); chạy lại trên 4.7.2 để cập nhật.
 
 Script PowerShell tự tìm thư mục dự án (không cần đường dẫn cố định) và tự chọn bản Ubuntu đã cài trong WSL (`Ubuntu-24.04`, rồi `Ubuntu`); chỉ định bản khác bằng biến `DRONE_WSL_DISTRO`. Nếu PowerShell chặn script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
@@ -106,7 +116,7 @@ Mọi số đầu vào lấy từ Google Doc của nhóm (tab "Cơ sở lý thuy
 - Cửa sổ 3D Gazebo làm mô phỏng chậm. Lấy số liệu báo cáo thì chạy không cửa sổ.
 - Gazebo không mô phỏng pin: dòng, công suất bằng 0, pin luôn 100%.
 - `MOT_THST_HOVER` là giá trị ArduPilot tự học, thay đổi chậm; trong telemetry Tầng 3 nó có thể chưa phản ánh tải khi đang chở, nên cảnh báo ga treo của monitor_node chỉ mang tính tham khảo. Muốn biết ga treo có tải thì dùng T1.1 hoặc T2.1.
-- Topic `/ap/status` (`ardupilot_msgs/Status`) chỉ có từ ArduPilot 4.7; bản 4.6.3 đang ghim chưa có. `payload_node` đọc HEARTBEAT trên kết nối MAVLink 5763 sẵn có (chỉ đọc) và phát chế độ, trạng thái Arm lên `/drone_gd1/ap_status`; mọi lệnh bay vẫn đi qua ROS 2 (`/ap/mode_switch`, `/ap/arm_motors`, `/ap/experimental/takeoff`, `/ap/cmd_gps_pose`). Firmware có `/ap/status` thì các node dùng luôn topic đó.
+- Topic `/ap/status` (`ardupilot_msgs/Status`) có từ ArduPilot 4.7, nên bản 4.7.2 đang ghim có sẵn. `payload_node` vẫn đọc HEARTBEAT trên kết nối MAVLink 5763 (chỉ đọc) và phát chế độ, trạng thái Arm lên `/drone_gd1/ap_status` làm nguồn dự phòng cho firmware 4.6; các node nghe cả hai. Mọi lệnh bay đi qua ROS 2 (`/ap/mode_switch`, `/ap/arm_motors`, `/ap/experimental/takeoff`, `/ap/cmd_gps_pose`).
 - Ở bài failsafe Tầng 3, drone RTL trước khi tới D nên hai tiêu chí lúc thả hiện KHONG DAT là đúng kịch bản; bài đạt khi mission_node NHUONG_QUYEN và drone tự về H.
 - Tầng 3 dọn các node `drone_gd1`, Agent, SITL và Gazebo cũ trước mỗi lần chạy, tránh trường hợp node mồ côi của lần trước trả lời dịch vụ `/drone_gd1/drop`.
 

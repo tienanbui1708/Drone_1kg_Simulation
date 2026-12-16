@@ -2,6 +2,9 @@
 # Nguon so lieu: Google Docs nhom, tab "Thong so nhiem vu bay" va "Co so ly thuyet"
 # Nap trong MAVProxy: param load params/tarot650_base.param
 # Luu y: cac tham so FS/BATT/FENCE co the can reboot SITL sau khi nap.
+# Ten tham so theo ArduCopter 4.7.2 (fb773567). Doc nhom ghi ten cu cua ban 4.6:
+#   WPNAV_SPEED 400 (cm/s) -> WP_SPD 4 (m/s), RTL_ALT 2500 (cm) -> RTL_ALT_M 25 (m).
+# Tu 4.7, ten cu bi bo qua khong bao loi khi nap file, nen phai dung ten moi.
 
 # --- Khung ---
 FRAME_CLASS      1      # Quad
@@ -31,8 +34,8 @@ FENCE_ALT_MAX    30     # m AGL
 FENCE_ACTION     1      # RTL hoac Land
 
 # --- Bay tu dong ---
-WPNAV_SPEED      400    # cm/s = 4 m/s (hanh trinh 3-5 m/s)
-RTL_ALT          2500   # cm = 25 m, duoi tran 30 m
+WP_SPD           4      # m/s (hanh trinh 3-5 m/s; ban 4.6: WPNAV_SPEED 400 cm/s)
+RTL_ALT_M        25     # m, duoi tran 30 m (ban 4.6: RTL_ALT 2500 cm)
 
 # --- Lua script (tha tai) ---
 SCR_ENABLE       1

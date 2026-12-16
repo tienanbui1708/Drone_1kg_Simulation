@@ -99,7 +99,7 @@ class MissionNode(Node):
 
     def _goto(self, n, e, alt):
         # Chi gui khi dich doi (gui 3 lan vi QoS best effort). Gui lai lien tuc lam WPNav cua ArduPilot
-        # tinh lai doan bay tu dau, drone khong tang toc duoc toi WPNAV_SPEED.
+        # tinh lai doan bay tu dau, drone khong tang toc duoc toi WP_SPD.
         dich = (round(n, 2), round(e, 2), round(float(alt), 2))
         if dich == getattr(self, "_dich_cu", None):
             self._so_lan_gui += 1
@@ -146,7 +146,7 @@ class MissionNode(Node):
                 self._set("KIEM_TRA")
         elif s == "KIEM_TRA":
             pin = self.batt.percentage * 100 if self.batt is not None else float("nan")
-            self.get_logger().info(f"Pin {pin:.0f}%, toc do hanh trinh {self.toc_do} m/s (WPNAV_SPEED), "
+            self.get_logger().info(f"Pin {pin:.0f}%, toc do hanh trinh {self.toc_do} m/s (WP_SPD), "
                                    f"D cach H {self.d_bac:.0f} m Bac / {self.d_dong:.0f} m Dong")
             if self.batt is not None and pin < 60:
                 self._set("HUY", "(pin duoi 60%, khong cat canh)")

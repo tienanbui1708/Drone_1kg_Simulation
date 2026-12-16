@@ -5,7 +5,8 @@
 - Gazebo (use_gazebo=true): thao khop DetachableJoint de khoi tai 1 kg roi that.
 - Phat /drone_gd1/payload_state (dang_giu | da_tha) va /drone_gd1/thst_hover
   (MOT_THST_HOVER doc qua cung ket noi MAVLink) cho monitor_node.
-- Phat /drone_gd1/ap_status [che do, armed] tu HEARTBEAT: ArduPilot 4.6.3 chua co topic /ap/status.
+- Phat /drone_gd1/ap_status [che do, armed] tu HEARTBEAT: nguon du phong cho firmware 4.6 chua co /ap/status
+  (ban 4.7.2 dang ghim co san /ap/status).
   Dung chung ket noi 5763 vi SITL chi nhan mot ket noi moi cong, con 5762 de cho tram mp_relay (5780).
 """
 import os

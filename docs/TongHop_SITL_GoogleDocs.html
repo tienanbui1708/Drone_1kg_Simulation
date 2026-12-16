@@ -33,11 +33,11 @@
 <div class="huongdan">Cách dùng: nhấn Ctrl+A rồi Ctrl+C trên trang này, sau đó đặt con trỏ ở cuối tab "Mô phỏng bay Drone MP ROS2 Gazebo" trong Google Docs và nhấn Ctrl+V. Khung vàng này không bị copy theo. Ảnh nào không dán theo thì chèn tay từ thư mục docs/img.</div>
 <div class="capnhat"><p><strong>Cập nhật 07/12/2026.</strong> Nội dung dưới đây viết ngày 14–20/11 trên ArduPilot bản master và các script cũ trong <code>tools\</code>. Mô phỏng nay nằm trong repo <a href="https://github.com/tienanbui1708/Drone_1kg_Simulation">Drone_1kg_Simulation</a>; các điểm khác bản cũ:</p>
 <ul>
-<li><strong>Firmware:</strong> ghim ArduCopter <strong>4.6.3</strong> (bản master đổi tên tham số). Tham số tốc độ, độ cao dùng tên cũ, đơn vị cm và cm/s: <code>WP_SPD</code> → <code>WPNAV_SPEED</code>, <code>WP_SPD_UP</code> → <code>WPNAV_SPEED_UP</code>, <code>WP_SPD_DN</code> → <code>WPNAV_SPEED_DN</code>, <code>WP_ACC</code> → <code>WPNAV_ACCEL</code>, <code>RTL_ALT_M</code> → <code>RTL_ALT</code> (cm). Các con số trong bài không đổi, chỉ đổi tên và đơn vị.</li>
+<li><strong>Firmware (cập nhật 16/12/2026):</strong> ghim ArduCopter <strong>4.7.2</strong> (commit fb773567). Bản này dùng tên tham số mới, đơn vị m và m/s (<code>WP_SPD</code>, <code>WP_SPD_UP</code>, <code>WP_SPD_DN</code>, <code>WP_ACC</code>, <code>RTL_ALT_M</code>…), giống bài viết gốc bên dưới. Từ 07/12 đến 16/12 repo dùng 4.6.3 với tên cũ, đơn vị cm và cm/s (<code>WPNAV_SPEED</code>, <code>WPNAV_SPEED_UP</code>, <code>WPNAV_SPEED_DN</code>, <code>WPNAV_ACCEL</code>, <code>RTL_ALT</code>).</li>
 <li><strong>Lệnh:</strong> gõ trong PowerShell tại thư mục dự án (ổ nào cũng được, không còn cố định <code>E:\Code\C++\Drone</code>). Danh sách lệnh đầy đủ ở tab con “Chạy script” của Google Doc.</li>
 <li><strong>Xem bài tự động trên Mission Planner:</strong> chạy <code>.\tools\mp_relay.ps1</code> một lần đầu buổi rồi nối TCP 127.0.0.1 cổng <strong>5780</strong> (thay cho 5772). Bay tay vẫn nối cổng 5760.</li>
 <li><strong>Script:</strong> các file <code>tools\t1x_*.py</code>, <code>run_test.sh</code>, <code>sitl_common.py</code> được gộp vào <code>sim\tang1.py</code> (hàm <code>t11</code> … <code>t18</code>), <code>sim\common.py</code> và <code>tools\sitl_run.sh</code> (mục 8.4).</li>
-<li><strong>Số liệu đo của nhóm bên dưới giữ nguyên.</strong> Chạy lại trên 4.6.3 (06–07/12) đều đạt, sai khác nhỏ: T1.1 PWM treo ≈ 1530 µs; T1.2 hiệu số chính của tiến, lùi, ngang chấm theo trung bình pha tăng tốc góc (cách cũ lấy đỉnh đôi khi bắt nhầm xung hãm); T1.8 mặc định 46% băng thông.</li>
+<li><strong>Số liệu đo của nhóm bên dưới giữ nguyên.</strong> Chạy lại trên 4.6.3 (06–07/12; chưa chạy lại trên 4.7.2) đều đạt, sai khác nhỏ: T1.1 PWM treo ≈ 1530 µs; T1.2 hiệu số chính của tiến, lùi, ngang chấm theo trung bình pha tăng tốc góc (cách cũ lấy đỉnh đôi khi bắt nhầm xung hãm); T1.8 mặc định 46% băng thông.</li>
 </ul></div>
 <h2>Hướng dẫn bay drone Tarot 650 trên SITL bằng Mission Planner</h2>
 <ul>
@@ -297,7 +297,7 @@
 <li>Nếu không muốn bay về, chọn <code>Land</code> → <strong>Set Mode</strong> để hạ cánh ngay tại chỗ.</li>
 </ul>
 <h4>3.1. Diễn biến một chuyến bay GUIDED</h4>
-<p>Tham số dưới đây đọc trực tiếp từ SITL. Bản ArduPilot master 2026 dùng đơn vị m và m/s. (Repo hiện ghim bản 4.6.3: tên tham số cũ, đơn vị cm; xem khung cập nhật đầu trang.)</p>
+<p>Tham số dưới đây đọc trực tiếp từ SITL. Bản ArduPilot master 2026 dùng đơn vị m và m/s. (Repo hiện ghim bản 4.7.2, cũng dùng tên mới, đơn vị m và m/s; xem khung cập nhật đầu trang.)</p>
 <table>
 <thead>
 <tr>
@@ -387,7 +387,7 @@
 <ul>
 <li>Các số tính ở đây lấy theo <code>params/tarot650_base.param</code> (6S, <code>MOT_THST_EXPO</code> = 0,7). Tham số nào file đó không đặt thì dùng giá trị mặc định của ArduPilot.</li>
 <li>Công thức được viết lại theo logic trong mã nguồn ArduPilot (<code>AP_MotorsMulticopter</code>, <code>AP_MotorsMatrix</code>, <code>AC_PosControl</code>, <code>AC_WPNav</code>/<code>SCurve</code>, <code>AC_AttitudeControl</code>, <code>AP_NavEKF3</code>). Chúng chỉ đúng gần đúng; muốn chính xác thì đối chiếu với mã nguồn bản đang chạy.</li>
-<li>Tên tham số có hậu tố <code>_M</code>, <code>_MS</code> là tên mới của bản master, tính bằng m và m/s. Bản cũ dùng <code>WPNAV_SPEED</code>, <code>RTL_ALT</code>, … tính bằng cm và cm/s. Nếu không tìm thấy một tên, tra trong <strong>CONFIG → Full Parameter List</strong>. SITL của repo hiện dùng bản 4.6.3, nên trong Mission Planner sẽ thấy tên cũ.</li>
+<li>Tên tham số có hậu tố <code>_M</code>, <code>_MS</code> là tên mới của bản master, tính bằng m và m/s. Bản cũ dùng <code>WPNAV_SPEED</code>, <code>RTL_ALT</code>, … tính bằng cm và cm/s. Nếu không tìm thấy một tên, tra trong <strong>CONFIG → Full Parameter List</strong>. SITL của repo hiện dùng bản 4.7.2, nên trong Mission Planner sẽ thấy tên mới như trong bài.</li>
 </ul>
 <h4>3.2. Lớp motor: từ lực đẩy ra PWM</h4>
 <p><strong>Ba đại lượng khác nhau, rất hay bị nhầm:</strong></p>
@@ -2251,7 +2251,7 @@ P mới      = (1 − K) · P = 0,5 × 0,25 = 0,125      (σ ≈ 0,35 m)</pre>
 <h2>Kết quả T1.1: treo 10 m trên SITL với model Tarot 650</h2>
 <ul>
 <li>Ngày chạy: 14/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3)</li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2)</li>
 <li>Script (bản 11/2026): <code>tools/t11_hover.py</code> (bay), <code>tools/hover_stats.py</code> (phân tích), <code>tools/t11_plot.py</code> (vẽ hình). Chạy lại một lệnh: <code>.\tools\run_t11.ps1</code> (xem mục 8 của <code>HuongDan_Bay_SITL_MissionPlanner.md</code>). Bản đầu tiên dùng <code>run_t11.sh</code> + <code>sitl_smoke_test.py</code>, nay đã thay. Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Log: <code>logs/T1.1_*.BIN</code></li>
 </ul>
@@ -2356,7 +2356,7 @@ P mới      = (1 − K) · P = 0,5 × 0,25 = 0,125      (σ ≈ 0,35 m)</pre>
 <h2>Kết quả T1.2: PWM 4 motor theo từng động tác (SITL, Tarot 650, 3,9 kg)</h2>
 <ul>
 <li>Ngày chạy: 14/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3), khung Quad X</li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2), khung Quad X</li>
 <li>Model: <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
 <li>Script (bản 11/2026): <code>tools/t12_maneuvers.py</code> (bay), <code>tools/t12_analyze.py</code> (phân tích), <code>tools/t12_plot.py</code> (vẽ hình). Chạy lại một lệnh: <code>.\tools\run_t12.ps1</code> (xem mục 8 của <code>HuongDan_Bay_SITL_MissionPlanner.md</code>). Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Dữ liệu: <code>logs/T1.2_tarot650_3.9kg.BIN</code> (log FC), <code>logs/T1.2_tarot650_3.9kg_samples.csv</code> (3728 mẫu, khoảng 25 Hz qua MAVLink), <code>logs/T1.2_tarot650_3.9kg_summary.md</code></li>
@@ -3229,7 +3229,7 @@ P mới      = (1 − K) · P = 0,5 × 0,25 = 0,125      (σ ≈ 0,35 m)</pre>
 <h2>Kết quả T1.3: Lực đẩy khi nghiêng và giữ độ cao (SITL, Tarot 650, 3,9 kg)</h2>
 <ul>
 <li>Ngày chạy: 15/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3), khung Quad X</li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2), khung Quad X</li>
 <li>Model: <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
 <li>Script (bản 11/2026): <code>tools/t13_tilt.py</code> (bay), <code>tools/t13_analyze.py</code> (phân tích), <code>tools/t13_plot.py</code> (vẽ hình). Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Dữ liệu: <code>logs/T1.3_tarot650_3.9kg.BIN</code>, <code>logs/T1.3_tarot650_3.9kg_series.csv</code></li>
@@ -3681,7 +3681,7 @@ T ∝ (1 − 0,7)·a' + 0,7·a'²                   đường cong expo 0,7</pre
 <h2>Kết quả T1.4: Treo theo khối lượng tải (SITL, Tarot 650)</h2>
 <ul>
 <li>Ngày chạy: 15/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3), khung Quad X, <code>params/tarot650_base.param</code></li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2), khung Quad X, <code>params/tarot650_base.param</code></li>
 <li>Cách làm: bay T1.1 (cất cánh 10 m, treo 40 s, hạ cánh) cho 5 mức tải, mỗi mức một SITL mới với pin đầy</li>
 <li>Model: <code>models/tarot650_2.9kg.json</code>, <code>3.15kg</code>, <code>3.40kg</code>, <code>3.65kg</code>, <code>3.9kg.json</code></li>
 <li>Script (bản 11/2026): <code>tools/t11_hover.py</code> (bay), <code>tools/t14_compare.py</code> (so sánh, vẽ hình). Chạy lại: <code>.\tools\run_t14.ps1</code> (khoảng 9 phút). Nay gộp vào <code>sim/tang1.py</code>.</li>
@@ -3796,7 +3796,7 @@ T ∝ (1 − 0,7)·a' + 0,7·a'²                   đường cong expo 0,7</pre
 <h2>Kết quả T1.5: Mission chuẩn (SITL, Tarot 650, 3,9 kg)</h2>
 <ul>
 <li>Ngày chạy: 15/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3), <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2), <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
 <li>Script (bản 11/2026): <code>tools/t15_mission.py</code> (tải mission và bay), <code>tools/t15_report.py</code> (đánh giá, vẽ hình). Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Chạy lại: <code>.\tools\run_t15.ps1</code> (SITL riêng) hoặc <code>.\tools\run_t15.ps1 live</code> (bay trên SITL đang nối Mission Planner)</li>
 <li>Dữ liệu: <code>logs/T1.5_runs/20261115_165940/</code></li>
@@ -4003,7 +4003,7 @@ T ∝ (1 − 0,7)·a' + 0,7·a'²                   đường cong expo 0,7</pre
 <h2>Kết quả T1.6: Thử failsafe (SITL, Tarot 650, 3,9 kg)</h2>
 <ul>
 <li>Ngày chạy: 15/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3), <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2), <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
 <li>Script (bản 11/2026): <code>tools/t16_failsafe.py --case &lt;tên&gt;</code> (bay một trường hợp), <code>tools/t16_report.py</code> (bảng và hình). Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Chạy lại: <code>.\tools\run_t16.ps1</code> (6 trường hợp, mỗi trường hợp một SITL mới với pin đầy, khoảng 12 phút)</li>
 <li>Dữ liệu: <code>logs/T1.6_runs/20261115_final/</code></li>
@@ -4149,7 +4149,7 @@ T ∝ (1 − 0,7)·a' + 0,7·a'²                   đường cong expo 0,7</pre
 <h2>Kết quả T1.7: Bay trong gió (SITL, Tarot 650, 3,9 kg)</h2>
 <ul>
 <li>Ngày chạy: 15/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3), <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2), <code>models/tarot650_3.9kg.json</code> + <code>params/tarot650_base.param</code></li>
 <li>Script (bản 11/2026): <code>tools/t17_wind.py</code> (bay một mức gió), <code>tools/t17_report.py</code> (so sánh, vẽ hình). Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Chạy lại: <code>.\tools\run_t17.ps1</code> (3 mức gió, khoảng 8 phút)</li>
 <li>Dữ liệu: <code>logs/T1.7_runs/20261115_final/</code></li>
@@ -4427,7 +4427,7 @@ T ∝ (1 − 0,7)·a' + 0,7·a'²                   đường cong expo 0,7</pre
 <h2>Kết quả T1.8: Tần số bản tin MAVLink (SITL, ArduCopter)</h2>
 <ul>
 <li>Ngày chạy: 15/11/2026</li>
-<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3)</li>
+<li>Firmware: ArduCopter SITL (nhánh master; từ 07/12 repo chạy lại trên Copter-4.6.3, từ 16/12 dùng 4.7.2)</li>
 <li>Script (bản 11/2026): <code>tools/t18_mavlink_rates.py</code> (đo), <code>tools/read_sr.py</code> (đọc tham số tần số của một kênh). Nay gộp vào <code>sim/tang1.py</code>.</li>
 <li>Chạy lại: <code>.\tools\run_t18.ps1</code> (khoảng 2,5 phút)</li>
 <li>Dữ liệu: <code>logs/T1.8_runs/20261115_170449/ket_qua.md</code> (bảng đầy đủ cả 2 cấu hình)</li>

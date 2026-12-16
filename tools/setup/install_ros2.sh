@@ -15,17 +15,20 @@ sudo apt-get install -y ros-jazzy-ros-base ros-jazzy-geographic-msgs python3-col
 # pymavlink cho payload_node (python he thong ma ROS 2 dung)
 python3 -m pip install --user --break-system-packages pymavlink
 
-# Micro-XRCE-DDS-Gen: ArduPilot can de build ho tro DDS
-if ! command -v microxrceddsgen >/dev/null; then
-  [ -d "$HOME/Micro-XRCE-DDS-Gen" ] || \
-    git clone --recurse-submodules https://github.com/ardupilot/Micro-XRCE-DDS-Gen.git "$HOME/Micro-XRCE-DDS-Gen"
-  # v4.5.1: ban v4.7+ sinh enum co pham vi, Copter-4.6.3 build loi (PARAMETER_INTEGER)
-  # Gradle 7.6 cua Micro-XRCE-DDS-Gen khong chay voi Java 21 (mac dinh Ubuntu 24.04): dung JDK 17
-  (cd "$HOME/Micro-XRCE-DDS-Gen" && git checkout -q v4.5.1 && git submodule update --init --recursive \
+# Micro-XRCE-DDS-Gen: ArduPilot can de build ho tro DDS.
+# Copter-4.7.2 dung v4.7.1 (theo CI .github/workflows/colcon.yml cua tag); Copter-4.6.x can v4.5.1
+# (DDSGEN_TAG=v4.5.1). May da cai ban khac thi script tu checkout dung ban va build lai.
+DDSGEN_TAG="${DDSGEN_TAG:-v4.7.1}"
+DDSGEN="$HOME/Micro-XRCE-DDS-Gen"
+[ -d "$DDSGEN" ] || git clone --recurse-submodules https://github.com/ardupilot/Micro-XRCE-DDS-Gen.git "$DDSGEN"
+if [ "$(cd "$DDSGEN" && git describe --tags --exact-match 2>/dev/null)" != "$DDSGEN_TAG" ] \
+   || [ ! -x "$DDSGEN/scripts/microxrceddsgen" ]; then
+  # Gradle cua Micro-XRCE-DDS-Gen khong chay voi Java 21 (mac dinh Ubuntu 24.04): dung JDK 17
+  (cd "$DDSGEN" && git fetch --tags -q && git checkout -q "$DDSGEN_TAG" && git submodule update --init --recursive \
     && JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew assemble)
-  echo "export PATH=\$PATH:$HOME/Micro-XRCE-DDS-Gen/scripts" >> "$HOME/.profile"
-  export PATH="$PATH:$HOME/Micro-XRCE-DDS-Gen/scripts"
 fi
+grep -q "Micro-XRCE-DDS-Gen/scripts" "$HOME/.profile" || echo "export PATH=\$PATH:$DDSGEN/scripts" >> "$HOME/.profile"
+export PATH="$PATH:$DDSGEN/scripts"
 
 # Workspace: micro_ros_agent + ardupilot_msgs
 source /opt/ros/jazzy/setup.bash
@@ -38,11 +41,13 @@ cd "$WS"
 sudo rosdep init 2>/dev/null || true
 rosdep update
 rosdep install --from-paths src --ignore-src -r -y
+# ardupilot_msgs tro toi ma nguon ArduPilot: doi ban ArduPilot thi chay lai script nay de build lai
 colcon build --packages-up-to micro_ros_agent ardupilot_msgs
 
 # Build lai SITL co DDS
 cd "$AP"
 source "$HOME/venv-ardupilot/bin/activate"
+./waf distclean >/dev/null 2>&1 || true
 ./waf configure --board sitl --enable-dds
 ./waf copter
 echo "Xong. Tiep theo: bash tools/setup/build_drone_gd1.sh"

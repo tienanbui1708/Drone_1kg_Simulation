@@ -28,8 +28,9 @@ def latlon_tu(lat0, lon0, n, e):
 
 
 # ------------------------------------------------------------ trang thai Arm / che do
-# /ap/status (ardupilot_msgs/Status) chi co tu ArduPilot 4.7. Ban 4.6.3 dang ghim cho ca 3 tang chua co,
-# nen payload_node doc HEARTBEAT MAVLink va phat lai len STATUS_DU_PHONG. Node dang ky ca hai nguon.
+# /ap/status (ardupilot_msgs/Status) co tu ArduPilot 4.7 (repo ghim 4.7.2). payload_node van doc HEARTBEAT
+# MAVLink va phat lai len STATUS_DU_PHONG de chay duoc ca firmware 4.6 (Pixhawk chua nang cap).
+# Node dang ky ca hai nguon; nguon nao toi cung duoc.
 STATUS_DU_PHONG = "/drone_gd1/ap_status"
 
 

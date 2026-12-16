@@ -554,7 +554,7 @@ class Sim:
             cn, ce = self.ne()
             return math.hypot(cn - n, ce - e) < tol and abs(self.rel_alt() - alt) < 0.5
         # Gui mot lan: dich vi tri trong GUIDED khong het han. Gui lai lien tuc lam WPNav (GUID_OPTIONS 64)
-        # tinh lai doan bay tu dau, drone khong bao gio tang toc toi WPNAV_SPEED.
+        # tinh lai doan bay tu dau, drone khong bao gio tang toc toi WP_SPD.
         self.goto(n, e, alt)
         self.wait(arrived, timeout, f"toi ({n:.0f}, {e:.0f}, {alt:.0f})")
 

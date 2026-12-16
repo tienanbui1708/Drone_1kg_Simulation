@@ -7,7 +7,7 @@ mission_node:
     cao_hanh_trinh_m: 25.0  # do cao bay toi D va ve (<= 30 m AGL)
     cao_tha_m: 4.0          # do cao tha tai o D
     cho_sau_tha_s: 3.0
-    toc_do_m_s: 4.0         # hanh trinh 3-5 m/s (WPNAV_SPEED = 400 cm/s)
+    toc_do_m_s: 4.0         # hanh trinh 3-5 m/s (WP_SPD = 4 m/s)
     sai_so_toi_m: 1.0       # coi la toi D khi cach < 1 m
     timeout_s: 600.0
 

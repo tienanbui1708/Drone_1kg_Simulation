@@ -25,7 +25,7 @@ Repository chứa code mô phỏng cho đồ án drone tải 1 kg (Tarot 650, MT
 - Mỗi bài một lệnh PowerShell từ thư mục dự án, ví dụ `.\tools\run_t11.ps1`; trong WSL: `bash tools/sitl_run.sh t11`. Script tự tìm đường dẫn dự án, không phụ thuộc `E:\Code\C++\Drone` như bản trong Google Doc.
 - Đối chiếu lý thuyết không cần SITL: `python3 -m sim.ly_thuyet`.
 - File `.sh`, `.py` giữ LF (`.gitattributes`), `.ps1` dùng CRLF.
-- Máy Windows hiện tại đã cài WSL Ubuntu-24.04 (user `dell1`), ArduPilot `Copter-4.6.3` có DDS, Gazebo Harmonic, ROS 2 Jazzy. Script `.ps1` tự tìm bản Ubuntu (hoặc đặt `DRONE_WSL_DISTRO`).
+- Máy Windows hiện tại đã cài WSL Ubuntu-24.04 (user `dell1`), ArduPilot `Copter-4.7.2` (fb773567, từ 16/12/2026; trước đó 4.6.3) có DDS, Gazebo Harmonic, ROS 2 Jazzy. Script `.ps1` tự tìm bản Ubuntu (hoặc đặt `DRONE_WSL_DISTRO`).
 
 ## Commit và pull request
 
@@ -36,7 +36,7 @@ Dự án push lên **hai repo GitHub**:
 | Remote | Repo | Nhánh local → nhánh repo | Nội dung |
 |:---|:---|:---|:---|
 | `origin` | https://github.com/tienanbui1708/Drone_1kg_Simulation.git (public) | `main` → `main` | Code, không có thư mục `claude_cli/` (đã nằm trong `.gitignore`) |
-| `private` | https://github.com/tienanbui1708/Drone1kgSimulation_Private.git (private) | `private` → `main` | Như `main`, thêm `claude_cli/`: bản chép lịch sử trò chuyện Claude Code (`~/.claude/projects/C--Users-dell1-Downloads-An-DroneSimulation/`: file `.jsonl`, `memory/`, subagent, tool-results) |
+| `private` | https://github.com/tienanbui1708/Drone1kgSimulation_Private.git (private) | `private` → `main` | Như `main`, thêm `claude_cli/`: bản chép lịch sử trò chuyện Claude Code (`~/.claude/projects/C--Users-Admin-Downloads-An-Drone1kgSimulation-Private/`: file `.jsonl`, `memory/`, subagent, tool-results) |
 
 Mỗi lần cập nhật, làm theo thứ tự (Git Bash hoặc PowerShell, tại thư mục dự án):
 
@@ -50,7 +50,7 @@ git push origin main
 # 2. Repo private = main + lich su tro chuyen
 git checkout private                        # sang nhanh private
 git merge main --no-edit                    # lay cac commit moi cua main
-cp -r ~/.claude/projects/C--Users-dell1-Downloads-An-DroneSimulation/. claude_cli/   # chep lich su moi nhat
+cp -r ~/.claude/projects/C--Users-Admin-Downloads-An-Drone1kgSimulation-Private/. claude_cli/   # chep lich su moi nhat
 git add -f claude_cli                       # -f vi claude_cli nam trong .gitignore
 git commit -m "Update chat history"
 git push private private:main               # nhanh local private -> nhanh main cua repo private
@@ -86,6 +86,7 @@ Doc rất lớn (khoảng 500 nghìn ký tự, gồm nhiều tab). Đọc bằng
 
 Việc đã làm gần đây:
 
+- 16/12/2026: đổi firmware mô phỏng từ Copter-4.6.3 sang **Copter-4.7.2** (fb773567). Đối chiếu mã nguồn tag: chỉ 2 tham số trong `tarot650_base.param` đổi tên (`WPNAV_SPEED` 400 cm/s → `WP_SPD` 4 m/s, `RTL_ALT` 2500 cm → `RTL_ALT_M` 25 m); Lua API, model SITL JSON, dịch vụ và topic DDS (`/ap/status` có sẵn), `MAV3_*` của T1.8 tương thích. Micro-XRCE-DDS-Gen v4.5.1 → v4.7.1 (`install_ros2.sh` tự checkout và build lại). Máy hiện tại (Windows 10, user Admin) chưa có WSL nên **chưa chạy lại bài nào trên 4.7.2**; số chuẩn trong README và doc vẫn là của 4.6.3 cho tới khi chạy lại.
 - 09/12/2026: thêm repo private (`private`, nhánh `private` có `claude_cli/` chứa lịch sử trò chuyện), quy tắc mục "Log GitHub" sau mỗi lần push; commit message chuyển sang tiếng Anh.
 - 07/12/2026 (khuya): viết lại tab con "Chạy script" của doc (chỉ lệnh, 10 mục, 5 bảng: gõ lệnh ở đâu, Tầng 1/2/3, lỗi hay gặp); bản cũ 23/11 còn bên dưới dòng đánh dấu, chờ nhóm đồng ý xoá. Sửa tab cha và hai tab "Giải thích phần log" (đường dẫn, /ap/status trên 4.6.3, node mồ côi đã sửa). Cập nhật `docs/GiaiThich_ArduPilot_Gazebo_ROS2.html` (số liệu 06–07/12) và `docs/TongHop_SITL_GoogleDocs.html` (khung cập nhật: 4.6.3, cổng 5780, sim/*.py; giữ số đo nhóm). Thêm `tools/ly_thuyet.ps1`, `tools/gz_detach.ps1`.
 - 07/12/2026 (tối): sửa cách chấm T1.2: số lúc tăng tốc của tiến/lùi/ngang lấy trung bình trong pha tăng tốc góc (5–50% góc đích); cách cũ lấy đỉnh 1,5 s đầu nên đôi khi bắt nhầm xung hãm ngược dấu (2/4 lần SITL trượt). Chạy lại SITL và Gazebo: đạt. Đã ghi vào doc mục 2.2.

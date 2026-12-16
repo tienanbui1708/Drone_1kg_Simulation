@@ -1,4 +1,4 @@
-"""Demo Tang 3: demo_node + payload_node (payload_node phat trang thai FC thay /ap/status tren ArduPilot 4.6.3).
+"""Demo Tang 3: demo_node + payload_node (payload_node phat trang thai FC du phong cho firmware chua co /ap/status).
 
     ros2 launch drone_gd1 demo.launch.py
 """
