@@ -12,8 +12,9 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-a
 sudo apt-get update
 sudo apt-get install -y ros-jazzy-ros-base ros-jazzy-geographic-msgs python3-colcon-common-extensions \
   python3-rosdep python3-vcstool python3-pip openjdk-17-jdk-headless
-# pymavlink cho payload_node (python he thong ma ROS 2 dung)
-python3 -m pip install --user --break-system-packages pymavlink
+# pymavlink cho payload_node (python he thong ma ROS 2 dung). Goi thang /usr/bin/python3: ~/.profile
+# (do install-prereqs-ubuntu.sh them) bat san venv-ardupilot, khi do "python3" la python cua venv
+/usr/bin/python3 -m pip install --user --break-system-packages pymavlink
 
 # Micro-XRCE-DDS-Gen: ArduPilot can de build ho tro DDS.
 # Copter-4.7.2 dung v4.7.1 (theo CI .github/workflows/colcon.yml cua tag); Copter-4.6.x can v4.5.1
@@ -48,6 +49,8 @@ colcon build --packages-up-to micro_ros_agent ardupilot_msgs
 cd "$AP"
 source "$HOME/venv-ardupilot/bin/activate"
 ./waf distclean >/dev/null 2>&1 || true
-./waf configure --board sitl --enable-dds
+# Tu 4.7 co la --enable-DDS (chu hoa); --enable-dds chu thuong van duoc waf nhan nhung KHONG bat DDS
+./waf configure --board sitl --enable-DDS
 ./waf copter
+grep -q "AP_DDS_ENABLED=1" build/c4che/sitl_cache.py || { echo "LOI: SITL chua bat DDS"; exit 1; }
 echo "Xong. Tiep theo: bash tools/setup/build_drone_gd1.sh"

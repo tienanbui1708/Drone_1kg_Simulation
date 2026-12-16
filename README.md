@@ -34,6 +34,27 @@ logs/            kết quả từng lần chạy (không đưa vào git)
 
 ## Cài đặt (một lần, trong WSL Ubuntu 24.04)
 
+Bước 0, trên Windows (PowerShell **Run as administrator**). Máy cần bật ảo hoá trong BIOS; RAM 16 GB là đủ cho cả ba tầng.
+
+```powershell
+wsl --install --no-distribution --web-download   # Windows 10 chưa có WSL: cài nền WSL trước, rồi Restart máy
+wsl --install -d Ubuntu-24.04                    # sau khi khởi động lại; Ubuntu hỏi username và mật khẩu
+```
+
+- Trên Windows 10 chưa cập nhật WSL, `wsl --install -d Ubuntu-24.04` chạy ngay sẽ báo `Invalid distribution name`; chạy dòng đầu, khởi động lại máy, rồi mới chạy dòng thứ hai.
+- Khởi động lại bằng **Start → Power → Restart**. Chọn Shut down rồi bật lại thì Windows 10 (Fast Startup) chưa nạp WSL, lệnh `wsl` báo `WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED`.
+- Máy 16 GB RAM nên giới hạn WSL bằng file `%UserProfile%\.wslconfig` rồi chạy `wsl --shutdown`:
+
+  ```ini
+  [wsl2]
+  memory=8GB
+  swap=8GB
+  ```
+
+  Chạy từng script cài và từng bài một; chạy song song (ví dụ biên dịch Gazebo trong lúc SITL đang bay) dễ hết RAM.
+
+Sau đó, trong Ubuntu, tại thư mục dự án (`cd /mnt/c/<đường dẫn tới thư mục dự án>`):
+
 ```bash
 bash tools/setup/install_sitl.sh        # Tầng 1: ArduPilot SITL (Copter-4.7.2) + ~/venv-ardupilot (pymavlink, matplotlib)
 bash tools/setup/install_gazebo.sh      # Tầng 2: Gazebo Harmonic + ardupilot_gazebo
@@ -51,7 +72,7 @@ bash tools/setup/install_ros2.sh      # DDS-Gen v4.7.1, ardupilot_msgs, build l�
 bash tools/setup/build_drone_gd1.sh   # build lại package drone_gd1
 ```
 
-Số chuẩn trong các bảng dưới đây đo trên 4.6.3 (06–07/12/2026); chạy lại trên 4.7.2 để cập nhật.
+Số chuẩn trong các bảng dưới đây đo trên 4.6.3 (06–07/12/2026). Chạy lại toàn bộ trên 4.7.2 ngày 17/12/2026 (máy mới, cài từ đầu theo mục này): mọi bài đều đạt, số lệch nhỏ so với 4.6.3, ví dụ T1.1 MOT_THST_HOVER 0,306 và PWM treo 1536 µs; T1.4 0,227 (0 kg) → 0,306 (1 kg); T1.5 3,65 phút, pin còn 81%; T2.1 1549 / 1473 µs; mission ROS 2 7/7 (SITL) và 6/6 (Gazebo).
 
 Script PowerShell tự tìm thư mục dự án (không cần đường dẫn cố định) và tự chọn bản Ubuntu đã cài trong WSL (`Ubuntu-24.04`, rồi `Ubuntu`); chỉ định bản khác bằng biến `DRONE_WSL_DISTRO`. Nếu PowerShell chặn script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 

@@ -16,7 +16,9 @@ GZ_AP="$HOME/ardupilot_gazebo"
 cd "$GZ_AP"
 mkdir -p build && cd build
 cmake .. -DCMAKE_BUILD_TYPE=RelWithDebInfo
-make -j"$(nproc)"
+# Moi luong bien dich C++ can ~1-2 GB RAM: gioi han so luong theo RAM cua WSL (may 16 GB chay -j8 bi het RAM)
+JOBS=$(( $(free -g | awk '/^Mem:/{print $2}') / 2 )); [ "$JOBS" -ge 1 ] || JOBS=1; [ "$JOBS" -le "$(nproc)" ] || JOBS=$(nproc)
+make -j"$JOBS"
 
 if ! grep -q "ardupilot_gazebo/build" "$HOME/.profile"; then
   cat >> "$HOME/.profile" <<PROFILE
