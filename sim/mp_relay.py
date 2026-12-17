@@ -90,11 +90,23 @@ def connect_upstream():
 
 def mo_nguon_udp(dia_chi):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        # Windows: SO_REUSEADDR cho chuong trinh khac nghe chung cong -> goi drone bi chia doi.
+        # Giu cong mot minh.
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    else:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     if hasattr(socket, "SIO_UDP_CONNRESET"):
         # Windows: khong de goi ICMP "port unreachable" lam recvfrom bao loi
         s.ioctl(socket.SIO_UDP_CONNRESET, False)
-    s.bind(dia_chi)
+    try:
+        s.bind(dia_chi)
+    except OSError as e:
+        s.close()
+        raise SystemExit(
+            f"KHONG MO DUOC UDP {dia_chi[0]}:{dia_chi[1]} ({e}).\n"
+            "Cong dang bi chuong trinh khac giu, thuong la Mission Planner (tu nghe UDP 14550).\n"
+            "Tat Mission Planner, chay tram truoc, roi mo lai Mission Planner va Connect TCP 127.0.0.1 cong 5780.")
     log(f"Nghe drone that qua UDP {dia_chi[0]}:{dia_chi[1]}")
     return s
 
