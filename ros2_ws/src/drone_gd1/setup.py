@@ -25,6 +25,7 @@ setup(
             "payload_node = drone_gd1.payload_node:main",
             "monitor_node = drone_gd1.monitor_node:main",
             "demo_node = drone_gd1.demo_node:main",
+            "giam_sat_mavlink = drone_gd1.giam_sat_mavlink:main",  # drone that: MAVLink qua relay, chi doc
         ],
     },
 )

@@ -9,7 +9,8 @@ python3 gazebo/gen_world.py --tai "$TAI" -o "$D/tarot_runway.sdf" >/dev/null
 cd "$D" || exit 1
 nohup gz sim -r -v 2 "$D/tarot_runway.sdf" > "$D/gz.out" 2>&1 &
 sleep 5
-nohup "$SITL_BIN" --model JSON --speedup 1 --defaults "$DEFAULTS,$PARAM_DIR/gz_tarot650.param" \
+# SITL 4.7 tu thoat khi tien trinh cha mat (SITL_State.cpp): bash -c o lai lam cha, khong exec
+nohup bash -c '"$@"; echo "SITL thoat, ma $?"' sitl "$SITL_BIN" --model JSON --speedup 1 --defaults "$DEFAULTS,$PARAM_DIR/gz_tarot650.param" \
   --home "$HOME_LOC" -I0 --sim-address=127.0.0.1 > "$D/sitl.out" 2>&1 &
 echo "Gazebo + SITL dang chay (tai $TAI kg). Mission Planner: TCP 127.0.0.1 cong 5760."
 echo "Tha tai bang tay: bash tools/gz_detach.sh. Bay xong: .\tools\stop_gz.ps1"
