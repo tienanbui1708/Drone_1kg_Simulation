@@ -289,13 +289,13 @@ nhất. Chỉ cắm hoặc rút ESP32 khỏi TELEM1 khi drone đã tắt nguồn
 Trong lần B và C, gạt hết cần và công tắc vài lần. Mở Mission Planner → Setup → Radio Calibration
 và xác nhận các thanh kênh chạy mượt, không giật.
 
-**Tiêu chí đạt (đề xuất, nhóm cần chốt).** So B và C với A và A':
+**Tiêu chí đạt (nhóm chốt 18/12/2026).** So B và C với trung vị **thấp hơn** của A và A' cùng cự li (A, A' đã lệch nhau tới 3 % / 4 dB):
 
 | Chỉ số | Đạt khi |
 |---|---|
-| `RQly` trung vị | Giảm không quá 2 % |
-| `1RSS`, `2RSS` trung vị | Giảm không quá 3 dB |
-| `RSNR` trung vị | Giảm không quá 3 dB |
+| `RQly` trung vị | Thấp hơn mốc không quá 2 điểm |
+| `1RSS`, `2RSS` trung vị | Thấp hơn mốc không quá 3 dB |
+| `RSNR` trung vị | Thấp hơn mốc không quá 3 dB |
 | Failsafe RC | Không lần nào; Mission Planner không hiện `Radio Failsafe` |
 | Mất gói WiFi (CSV của node) | Dưới 1 % |
 
@@ -358,7 +358,7 @@ Giấy ghi giờ bắt đầu và kết thúc từng mốc.
 Ở mỗi mốc ghi giờ bắt đầu, kết thúc, vật cản, và xem trạm có in `Mat du lieu tu drone` không.
 Tùy chọn: gạt công tắc SD Logs trên Pocket ở mỗi mốc để kiểm tra ELRS ở công suất bay.
 
-**Tiêu chí đạt (đề xuất, nhóm cần chốt)**, lấy từ CSV của node:
+**Tiêu chí đạt (nhóm chốt 18/12/2026)**, lấy từ CSV của node:
 
 | Chỉ số | Đạt khi |
 |---|---|

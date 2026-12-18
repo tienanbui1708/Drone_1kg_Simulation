@@ -5,7 +5,8 @@
 -- da toi waypoint so THA_WP (cach diem do <= THA_BAN_KINH m, lech do cao <= 0,5 m, da dung ha:
 -- van toc dung < 0,3 m/s), script mo servo
 -- THA_SERVO len THA_PWM, cho THA_CHO giay cho tai roi khoi moc, roi chuyen RTL.
--- Tha tay: gat cong tac RC THA_RC (mac dinh RC7) len > 1700 us thi mo moc THA_GIU_MS ms, ha < 1300 us de
+-- Tha tay (mac dinh TAT, THA_RC = 0; RC5-8 tren FC that da co chuc nang, RC7 la RTL):
+-- dat THA_RC = kenh RC trong (9-16), gat cong tac len > 1700 us thi mo moc THA_GIU_MS ms, ha < 1300 us de
 -- san sang lan tha sau (giu tinh nang cua ban tha_tai.lua truoc).
 -- Cac tham so THA_* do script tao, chinh duoc trong Mission Planner (Full Parameter List).
 
@@ -20,7 +21,7 @@ assert(param:add_param(KEY, 3, "PWM", 1900), "THA_PWM")       -- PWM mo moc
 assert(param:add_param(KEY, 4, "CHO", 3), "THA_CHO")          -- giay cho sau khi tha roi moi RTL
 assert(param:add_param(KEY, 5, "BAN_KINH", 1.5), "THA_BAN_KINH")  -- m, sai so ngang cho phep
 assert(param:add_param(KEY, 6, "GIU_MS", 5000), "THA_GIU_MS")  -- ms giu PWM mo moc
-assert(param:add_param(KEY, 7, "RC", 7), "THA_RC")             -- kenh RC cong tac tha tay (0 = tat)
+assert(param:add_param(KEY, 7, "RC", 0), "THA_RC")             -- kenh RC cong tac tha tay (0 = tat, mac dinh)
 
 local P_WP = Parameter("THA_WP")
 local P_SERVO = Parameter("THA_SERVO")

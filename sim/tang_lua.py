@@ -99,9 +99,13 @@ def lua(out, args):
         kq.append(("Tu RTL sau khi tha (s)", fmt(tre_rtl, 1), f"THA_CHO = {tham_so['THA_CHO']:g} +/- 1",
                    tre_rtl is not None and abs(tre_rtl - tham_so["THA_CHO"]) <= 1))
 
-        # 5. Tha tay bang cong tac RC7 (da ha canh): gia lap gat cong tac bang RC override
-        ch = int(sim.get_param("THA_RC"))
-        pwm = [0] * 8
+        # 5. Tha tay mac dinh tat (THA_RC = 0). Chi tren SITL: tam dat THA_RC = 9 (kenh trong, khong trung
+        # RC5-8 cua FC that) de thu nhanh tha tay, gia lap gat cong tac bang RC override, roi tra ve 0.
+        rc_mac_dinh = int(sim.get_param("THA_RC"))
+        kq.append(("THA_RC mac dinh (tha tay tat)", str(rc_mac_dinh), "0", rc_mac_dinh == 0))
+        ch = 9
+        sim.set_param("THA_RC", ch)
+        pwm = [0] * 18
 
         def rc(gia_tri):
             pwm[ch - 1] = gia_tri
@@ -120,6 +124,7 @@ def lua(out, args):
         rc(1100)
         sim.sleep(1)
         rc(0)
+        sim.set_param("THA_RC", 0)
         ok_rc = tr is not None and moc_servo["t"] is not None
         kq.append((f"Tha tay bang cong tac RC{ch} > 1700 us (s)", fmt(tr, 1), "co thong bao va SERVO5 1900", ok_rc))
 

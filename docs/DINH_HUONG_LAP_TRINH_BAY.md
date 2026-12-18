@@ -83,9 +83,9 @@ và chép bảng tóm tắt vào báo cáo.
    `params/*.param` dùng tên mới (`WP_SPD`, `RTL_ALT_M`), chạy lại cả 3 tầng: đạt.
 2. Chép `Params_13_12_26.param` thành `params/tarot650_real_20261213.param`; đối chiếu với `tarot650_base.param`.
 3. `SCR_ENABLE=0` trên FC → đặt 1, chép **chỉ** `canh_bao.lua` (tham số `CBAO_*`).
-4. `tha_tai.lua` thả tay ở kênh 7 (`THA_RC=7`), trùng `RC7_OPTION=4` (RTL) → chuyển sang kênh 9–16.
+4. **Xong (19/12):** `tha_tai.lua` mặc định `THA_RC=0` (tắt thả tay, nhóm chốt chỉ thả tự động ở D; RC7 là RTL). Servo móc ở MAIN OUT 5 (`THA_SERVO=5`). Đã chạy `run_lua.ps1` trên SITL 4.7.2: đạt.
 4a. **RTL đã chốt (17/12):** bay thử ban đầu `RTL_ALT_M=15` (giữ nguyên FC), bay nhiệm vụ AUTO
-    25 m như báo cáo và mô phỏng. Báo cáo `S6_04` ghi rõ hai giai đoạn. Doc nhóm (tab kịch bản
+    25 m như báo cáo và mô phỏng. Báo cáo đã ghi hai giai đoạn (18/12): bảng tham số Chương 5, bảng failsafe Chương 3. Doc nhóm (tab kịch bản
     lắp ráp) còn ô `RTL_ALT_M` ghi `1500`: sửa tay thành 15.
 5. Cầu WiFi ESP32 ở TELEM1. **17/12: đã lắp Seeed XIAO ESP32-C3 + DroneBridge** (TX GPIO4, RX GPIO5),
    laptop nối WiFi của ESP nhận được `HEARTBEAT`, `ATTITUDE`. Còn lại:
@@ -102,7 +102,7 @@ và chép bảng tóm tắt vào báo cáo.
      Có được: lần C sau khi sửa script tải đủ 29/29 lượt 1025 tham số ở cả 10 m và 30 m (20,5 s/lượt,
      khoảng 2,4 KB/s, khoảng 20 % mức UART 115200: ArduPilot tự giới hạn tốc độ gửi tham số); không có
      STATUSTEXT failsafe RC. Cần đo lại: SD Logs với công tắc ON, trạm có nhánh WSL.
-     **18/12 (lần 2, 16:20–17:23, 25 mW, không lắp cánh): đề xuất ĐẠT, chờ nhóm chốt.** Trung vị `RQly`
+     **18/12 (lần 2, 16:20–17:23, 25 mW, không lắp cánh): ĐẠT (nhóm chốt tiêu chí và kết luận 18/12).** Áp tiêu chí đã chốt (so với trung vị thấp hơn của A, A'; 2 điểm RQly, 3 dB): C đạt mọi chỉ số; B vượt 1 điểm RQly (10 m 92 so với mốc 93, 30 m 75 so với 76) và 1 dB `1RSS` ở 10 m (−73 so với −72); kết luận đạt vì C (WiFi nặng nhất) không suy giảm, đo lại B ngoài trời cùng B4. Báo cáo Mục 6.5.2 đã ghi đủ. Trung vị `RQly`
      10 m / 30 m: A 95 / 81 %, B 92 / 75 %, C 96 / 82 %, A' 96 / 78 %; RSNR 30 m: 3, 2, 3, 0 dB. Không mẫu
      nào mất liên kết, không failsafe RC. WiFi (node): mất 0 % ở B và C, 51–53 gói/s; C tải đủ 22/22 lượt
      1025 tham số. A và A' (đều không ESP) đã lệch nhau khoảng 3 dB / 3 %, bằng ngưỡng đề xuất; C (WiFi nặng
@@ -111,9 +111,9 @@ và chép bảng tóm tắt vào báo cáo.
      A–A' cộng 2 % / 3 dB. Log: `logs/LOGS_SD_Card_RC/` (162000, 162438, 165107, 165427, 170622, 170911,
      171700, 172015); phân tích bằng `sim/b3_phan_tich.py`.
    - B4: tầm và tỉ lệ mất gói theo khoảng cách. Kiểm tra dòng 5 V cổng TELEM1 trước khi bay (B5).
-   - Báo cáo (Chương 3, 5) đang ghi "không dùng telemetry mặt đất": sửa thành cầu WiFi ESP32.
+   - Báo cáo (18/12): đã sửa Chương 1–5, 8, Tóm tắt, poster theo cầu WiFi ESP32; số đo trên bàn nằm ở Chương 6 mới (Mục 6.5.2).
 6. `INS_LOG_BAT_MASK=1` để có FFT → bật notch (dự đoán khoảng 69 Hz) → AutoTune.
-7. `MOT_BAT_CURR_MAX=60` chỉ giữ nếu đã thay XT90 phía IN, chưa thì 30.
+7. **Chốt (19/12):** giữ `MOT_BAT_CURR_MAX=60` và đầu chuyển XT60 phía IN trong GĐ1 (dòng treo đầy tải ước lượng 18–20 A); thay XT90 ở GĐ2. Kiểm tra nhiệt đầu nối sau mỗi chuyến có tải.
 8. Kịch bản lắp ráp ghi RX ở TELEM1 → sửa thành TELEM2.
 9. Gán AUTO vào một nấc công tắc SB trong các buổi thử mission.
 
@@ -139,15 +139,17 @@ và chép bảng tóm tắt vào báo cáo.
 
 ## 9. Ánh xạ sang báo cáo
 
-Theo `main.tex` của repo báo cáo (chương đã gộp 08/12/2026):
+Theo `main.tex` của repo báo cáo (từ 18/12/2026 có 8 chương; thêm Chương 6 lập trình bay):
 
 | Chương (thư mục) | Nội dung lập trình bay đưa vào |
 |---|---|
-| 3. Phân tích và thiết kế hệ thống (`S3/`) | Kiến trúc mục 3, sơ đồ cổng và giao tiếp, lưu đồ hai script Lua, kiến trúc ứng dụng |
-| 4. Mô phỏng drone (`S4/`) | Bài MP1.x–MP3.x, script Lua (MP1.9), bộ test lỗi F1–F10 trên SITL |
-| 5. Chế tạo và hiện thực hệ thống (`S5/`) | Tham số FC, Lua trên FC, pymavlink, cầu WiFi ESP32, node ROS 2, tinh chỉnh PID (mục 5.5) |
-| 6. Thực nghiệm, đánh giá và an toàn bay (`S6/`) | `S6_01`: thiết lập 4 cấp, bộ dữ liệu log. `S6_02`: kết quả, so sánh mô phỏng với thực tế, M1–M8. `S6_03`: bay thử. `S6_04`: failsafe, geofence, quy trình bench và tăng tải, quy tắc mục 7 |
-| 7. Kết luận (`S7/`) | Tổng kết phần lập trình GĐ1 |
+| 2. Cơ sở lý thuyết (`S2/`) | MAVLink, telemetry radio hoặc cầu WiFi, Lua và ROS 2 (Mục 2.6.5) |
+| 3. Phân tích và thiết kế hệ thống (`S3/`) | Kiến trúc, lý do chọn cầu WiFi ESP32 (Mục 3.5), sơ đồ cổng và đấu dây |
+| 4. Mô phỏng drone (`S4/`) | Bài MP1.x–MP3.x, kết quả Lua (MP1.9), ROS 2 qua DDS |
+| 5. Hiện thực Drone giai đoạn 1 (`S5/`) | Tham số FC, bước nối ESP32 vào TELEM1 |
+| 6. Lập trình bay, hệ thống nhiệm vụ, thả tải và giám sát tự động (`S6/`) | Kiến trúc phần mềm, quy tắc an toàn, AUTO + Lua so với ROS 2, lưu đồ `tha_tai.lua`, `canh_bao.lua`, cầu WiFi và node giám sát (B2, B3), kiểm chứng 4 cấp, hiện trạng, kế hoạch F1–F10, M1–M8 |
+| 7. Thực nghiệm, đánh giá và an toàn bay (`S7/`) | `S7_01` thiết lập, `S7_02` kết quả đo, `S7_03` bay thử, `S7_04` failsafe, geofence, quy trình bench và tăng tải |
+| 8. Kết luận (`S8/`) | Tổng kết phần lập trình GĐ1 |
 
 Ký hiệu không trùng: mô phỏng MP1.x (trong repo T1.x), bay thật T0–T8, test lỗi F1–F10,
 phép đo M1–M8, chức năng ứng dụng A1–A7, bench cầu WiFi B1–B5.
@@ -233,7 +235,7 @@ không cần bay thật.
 
 ### Đầu ra cho báo cáo
 - S4: thiết kế khung test, lưu đồ một test mẫu, bảng kết quả F1–F10 × 2 mức tải, độ trễ phản ứng (mô phỏng).
-- S6 (`S6_04`): đối chiếu bảng với cấu hình failsafe của FC thật.
+- S7 (`S7_04`): đối chiếu bảng với cấu hình failsafe của FC thật.
 
 ---
 

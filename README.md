@@ -18,7 +18,7 @@ Ký hiệu bài trong mã là T1.x, T2.x như trong Google Doc của nhóm (tron
 params/          tarot650_base.param (bộ tham số của nhóm), sitl_test.param, gz_tarot650.param
 models/          model SITL theo tải 0 / 0,25 / 0,5 / 0,75 / 1 kg + gen_models.py (cách tính)
 gazebo/          gen_world.py: sinh world Gazebo (drone, tải tháo rời, H, D vòng tròn cam)
-scripts/         Lua chạy trên FC (SCR_ENABLE = 1): tha_tai.lua (tự thả ở waypoint rồi RTL, thả tay bằng RC7),
+scripts/         Lua chạy trên FC (SCR_ENABLE = 1): tha_tai.lua (tự thả ở waypoint rồi RTL; thả tay mặc định tắt),
                  canh_bao.lua (ga treo > 0,6, pin theo áp có tải)
 sim/             mã Python chạy bài và phân tích log (.BIN)
   common.py        khởi động SITL/Gazebo, lệnh MAVLink
@@ -147,9 +147,9 @@ Mục 7.2 của đề cương: lập trình chạy trực tiếp trên Pixhawk, 
 
 | Script | Việc làm | Tham số (mặc định) |
 |:---|:---|:---|
-| `tha_tai.lua` | Đang AUTO, tới waypoint `THA_WP` (cách ≤ `THA_BAN_KINH`, lệch cao ≤ 0,5 m, đã dừng hạ) thì mở servo, chờ `THA_CHO` giây rồi chuyển RTL. Công tắc `THA_RC` > 1700 µs: thả tay | `THA_WP` 0 (tắt; đặt 4 cho `lua_mission.waypoints`), `THA_SERVO` 5, `THA_PWM` 1900, `THA_CHO` 3 s, `THA_BAN_KINH` 1,5 m, `THA_GIU_MS` 5000, `THA_RC` 7 |
+| `tha_tai.lua` | Đang AUTO, tới waypoint `THA_WP` (cách ≤ `THA_BAN_KINH`, lệch cao ≤ 0,5 m, đã dừng hạ) thì mở servo, chờ `THA_CHO` giây rồi chuyển RTL. Thả tay bằng công tắc `THA_RC` > 1700 µs, mặc định tắt (RC5–8 trên FC thật đã có chức năng, RC7 là RTL) | `THA_WP` 0 (tắt; đặt 4 cho `lua_mission.waypoints`), `THA_SERVO` 5, `THA_PWM` 1900, `THA_CHO` 3 s, `THA_BAN_KINH` 1,5 m, `THA_GIU_MS` 5000, `THA_RC` 0 (tắt) |
 | `canh_bao.lua` | Cảnh báo lên Mission Planner khi `MOT_THST_HOVER` > `CBAO_GA_MAX`, hoặc đang bay với dòng ≥ `CBAO_PIN_A` mà áp < `CBAO_PIN_V`; nhắc lại mỗi `CBAO_LAP` giây | `CBAO_GA_MAX` 0,6, `CBAO_PIN_V` 21,6 V, `CBAO_PIN_A` 5 A, `CBAO_LAP` 30 s |
 
 - Mission dùng với `tha_tai.lua` không cần lệnh `DO_SET_SERVO`: xem `docs/lua_mission.waypoints` (ở D treo 20 s ở 4 m, script thả rồi RTL). `THA_WP` mặc định 0 (tắt) để script không tự thả hay RTL với mission khác; mission `T1.5_mission.waypoints` đã có `DO_SET_SERVO` thì giữ 0. `start_sitl.ps1` chép sẵn hai script vào SITL bay tay.
 - `CBAO_PIN_V = 21,6 V` (3,6 V/cell, 6S) là ngưỡng đề xuất để báo sớm trước failsafe `BATT_LOW_VOLT = 21,0 V`, chưa có số đo của nhóm; chỉnh lại sau khi đo áp có tải khi bay thật.
-- Kiểm thử: `.\tools\run_lua.ps1` nạp hai script vào SITL, thử cảnh báo ga treo (đặt tạm `MOT_THST_HOVER` 0,65), cảnh báo pin (nâng tạm `CBAO_PIN_V` lên trên áp hiện tại khi đang bay), bay `lua_mission.waypoints` và thả tay bằng RC7 sau khi hạ cánh.
+- Kiểm thử: `.\tools\run_lua.ps1` nạp hai script vào SITL, thử cảnh báo ga treo (đặt tạm `MOT_THST_HOVER` 0,65), cảnh báo pin (nâng tạm `CBAO_PIN_V` lên trên áp hiện tại khi đang bay), bay `lua_mission.waypoints` kiểm tra `THA_RC` mặc định 0, rồi tạm đặt `THA_RC` = 9 để thử thả tay sau khi hạ cánh.
